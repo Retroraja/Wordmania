@@ -262,7 +262,8 @@ private fun LeftPanel(c: GameController, modifier: Modifier, onPause: () -> Unit
                 Modifier
                     .background(Color.White.copy(alpha = if (Look.skin.light) 0.8f else 0.15f), RoundedCornerShape(10.dp))
                     .padding(horizontal = 6.dp, vertical = 2.dp)
-                    .onGloballyPositioned { c.coinAnchor = it.positionInRoot() + Offset(20f, it.size.height / 2f) },
+                    .onGloballyPositioned { c.coinAnchor = it.positionInRoot() + Offset(20f, it.size.height / 2f) }
+                    .then(CoinFly.Target(brick = false)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("🪙", fontSize = 12.sp)

@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import com.retroraja.wordnoid.audio.SoundFx
 import com.retroraja.wordnoid.data.Progress
 import kotlinx.coroutines.CoroutineScope
@@ -27,6 +29,23 @@ object CoinFly {
     var brickHold by mutableIntStateOf(0); private set
     /** Goes up each time something lands, so a counter can do a little bump. */
     var landed by mutableIntStateOf(0); private set
+
+    /**
+     * 1.5.94: a counter marks itself as the target while it is on screen, and clears it when it leaves,
+     * so coins never fly to where a counter used to be on another screen.
+     */
+    @androidx.compose.runtime.Composable
+    fun Target(brick: Boolean): androidx.compose.ui.Modifier {
+        val mine = androidx.compose.runtime.remember { arrayOf(Offset.Zero) }
+        androidx.compose.runtime.DisposableEffect(Unit) {
+            onDispose { if (brick) { if (brickAt == mine[0]) brickAt = Offset.Zero } else if (coinAt == mine[0]) coinAt = Offset.Zero }
+        }
+        return androidx.compose.ui.Modifier.onGloballyPositioned {
+            val p = it.positionInRoot() + Offset(it.size.width * 0.25f, it.size.height / 2f)
+            mine[0] = p
+            if (brick) brickAt = p else coinAt = p
+        }
+    }
 
     fun holdCoins(n: Int) { if (n > 0) coinHold += n }
     fun holdBricks(n: Int) { if (n > 0) brickHold += n }

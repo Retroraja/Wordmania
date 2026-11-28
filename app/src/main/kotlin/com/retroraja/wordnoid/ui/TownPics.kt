@@ -111,6 +111,9 @@ class TownStage {
     val scaffold = Animatable(0f)
     val flash = Animatable(0f)
     var bigHop by mutableStateOf(false)
+    /** Painting a built spot: grey, then colour sweeps up from the bottom ([paint] 0..1). */
+    var painting by mutableStateOf(false)
+    val paint = Animatable(0f)
     /** The one brick in the air (picture fractions), or null. */
     var brick by mutableStateOf<Offset?>(null)
     var say by mutableStateOf<String?>(null)
@@ -142,7 +145,7 @@ fun rememberTownStage(): TownStage = remember { TownStage() }
 
 /** The street picture with the fixed spots on top. Swipe left and right to look along the street. */
 @Composable
-fun TownPicture(world: Int, fixed: Set<Int>, stage: TownStage, grey: Boolean, modifier: Modifier = Modifier) {
+fun TownPicture(world: Int, fixed: Set<Int>, stage: TownStage, grey: Boolean, unpainted: Set<Int> = emptySet(), modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
     var pics by remember(world) { mutableStateOf(TownPics.cached(world)) }
     LaunchedEffect(world) { if (pics == null) pics = TownPics.load(ctx, world) }
@@ -189,6 +192,7 @@ fun TownPicture(world: Int, fixed: Set<Int>, stage: TownStage, grey: Boolean, mo
             val pw = ph * p.aspect
             val tint = if (grey) androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0.15f) }) else null
             drawImage(p.base, dstOffset = IntOffset(left.roundToInt(), top.roundToInt()), dstSize = IntSize(pw.roundToInt(), ph.roundToInt()), colorFilter = tint)
+            val noPaint = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0.1f) })
             for (s in p.spots) {
                 val img = s.image ?: continue
                 val building = stage.building == s.k
@@ -197,7 +201,12 @@ fun TownPicture(world: Int, fixed: Set<Int>, stage: TownStage, grey: Boolean, mo
                 val y = top + s.y * ph
                 val w = s.w * pw
                 val h = s.h * ph
-                if (building) {
+                if (building && stage.painting) {
+                    drawImage(img, dstOffset = IntOffset(x.roundToInt(), y.roundToInt()), dstSize = IntSize(w.roundToInt(), h.roundToInt()), colorFilter = noPaint)
+                    clipRect(x - w, y + h * (1f - stage.paint.value), x + 2 * w, y + h + 2f) {
+                        drawImage(img, dstOffset = IntOffset(x.roundToInt(), y.roundToInt()), dstSize = IntSize(w.roundToInt(), h.roundToInt()))
+                    }
+                } else if (building) {
                     // A see-through blue "ghost" of the building, then it rises from the bottom brick by brick.
                     if (stage.ghost.value > 0f) drawImage(
                         img, dstOffset = IntOffset(x.roundToInt(), y.roundToInt()), dstSize = IntSize(w.roundToInt(), h.roundToInt()),
@@ -206,7 +215,7 @@ fun TownPicture(world: Int, fixed: Set<Int>, stage: TownStage, grey: Boolean, mo
                     val q = 1f + sin(stage.pop.value * Math.PI.toFloat() * 3f) * (1f - stage.pop.value) * 0.08f
                     clipRect(x - w, y + h * (1f - stage.reveal.value) - 1f, x + 2 * w, y + h + 2f) {
                         withTransform({ scale(1f / kotlin.math.sqrt(q), q, Offset(x + w / 2f, y + h)) }) {
-                            drawImage(img, dstOffset = IntOffset(x.roundToInt(), y.roundToInt()), dstSize = IntSize(w.roundToInt(), h.roundToInt()))
+                            drawImage(img, dstOffset = IntOffset(x.roundToInt(), y.roundToInt()), dstSize = IntSize(w.roundToInt(), h.roundToInt()), colorFilter = if (s.k in unpainted) noPaint else null)
                             // Lights on: a white flash over the new building.
                             if (stage.flash.value > 0f) drawImage(
                                 img, dstOffset = IntOffset(x.roundToInt(), y.roundToInt()), dstSize = IntSize(w.roundToInt(), h.roundToInt()),
@@ -227,7 +236,7 @@ fun TownPicture(world: Int, fixed: Set<Int>, stage: TownStage, grey: Boolean, mo
                         while (py > sTop) { drawLine(wood, Offset(sx0 - bw * 2, py), Offset(sx1 + bw * 2, py), bw * 1.6f); py -= h * 0.22f }
                         drawLine(dark, Offset(sx0, y + h), Offset(sx1, sTop.coerceAtLeast(y + h * 0.3f)), bw)
                     }
-                } else drawImage(img, dstOffset = IntOffset(x.roundToInt(), y.roundToInt()), dstSize = IntSize(w.roundToInt(), h.roundToInt()), colorFilter = tint)
+                } else drawImage(img, dstOffset = IntOffset(x.roundToInt(), y.roundToInt()), dstSize = IntSize(w.roundToInt(), h.roundToInt()), colorFilter = tint ?: if (s.k in unpainted) noPaint else null)
             }
             stage.brick?.let { b ->
                 val r = 0.012f * ph
@@ -288,6 +297,7 @@ suspend fun TownStage.buildSpot(pics: TownPics.Pics?, spot: Int, cost: Int, line
         val zoomTo = 1.55f
         sounds.play("whoosh")
         reveal.snapTo(if (again) 1f else 0f); ghost.snapTo(0f); pop.snapTo(0f)
+        paint.snapTo(0f); painting = again
         building = spot
         coroutineScope {
             launch { u.animateTo(s.cx, tween(1000, easing = FastOutSlowInEasing)) }
@@ -327,6 +337,12 @@ suspend fun TownStage.buildSpot(pics: TownPics.Pics?, spot: Int, cost: Int, line
             if (again) { burst(toX, toY, 4, 1, 0.03f); delay(200) }
             else reveal.animateTo(if (i == cost) 1f else 0.06f + 0.94f * i / cost, tween(480, easing = androidx.compose.animation.core.EaseOutBack))
         }
+        if (again) {
+            // The colour sweeps up the building with sparkles.
+            sounds.play("sparkle")
+            launch { repeat(6) { burst(s.x + s.w * (0.2f + 0.12f * it), s.y + s.h * (1f - it / 6f), 4, 1, 0.03f); delay(130) } }
+            paint.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
+        }
         ghost.animateTo(0f, tween(300))
         sounds.play("pop")
         burst(s.x + s.w / 2f, s.y + s.h * 0.4f, 10, 1, 0.06f)
@@ -341,6 +357,7 @@ suspend fun TownStage.buildSpot(pics: TownPics.Pics?, spot: Int, cost: Int, line
         tikoHop.snapTo(0f); bigHop = false
         delay(500)
         brick = null
+        painting = false
         parts.clear()
         say = null
     }

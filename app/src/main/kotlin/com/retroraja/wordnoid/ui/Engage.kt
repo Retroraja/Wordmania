@@ -142,12 +142,13 @@ fun TownButton(progress: Progress, text: String = "🏠 Town", textSize: android
 
 /** Win screen: the Town button turns into a gold, glowing "Build ready!" with Tiko's hand pointing down at it. */
 @Composable
-fun BuildReadyButton(onClick: () -> Unit) {
+fun BuildReadyButton(progress: com.retroraja.wordnoid.data.Progress, onClick: () -> Unit) {
     val anim = rememberInfiniteTransition(label = "build")
     val g by anim.animateFloat(1f, 1.08f, infiniteRepeatable(tween(520), RepeatMode.Reverse), label = "g")
-    val hand by anim.animateFloat(0f, 1f, infiniteRepeatable(tween(420), RepeatMode.Reverse), label = "h")
+    // 1.5.94: the hint hand only the first time; the gold glowing button stays every time.
+    val hand = remember { !progress.seen("hand_buildready") }
     Box(contentAlignment = Alignment.Center) {
-        ArcadeButton("🔨 Build ready!", color = Color(0xFFE8A417), textSize = 20.sp, modifier = Modifier.scale(g), onClick = onClick)
-        Text("👇", fontSize = 28.sp, modifier = Modifier.align(Alignment.TopCenter).offset(y = (-34 - 8 * hand).dp))
+        ArcadeButton("🔨 Build ready!", color = Color(0xFFE8A417), textSize = 20.sp, modifier = Modifier.scale(g)) { progress.markSeen("hand_buildready"); onClick() }
+        if (hand) GlowHand(Modifier.align(Alignment.BottomCenter).offset(x = 10.dp, y = 40.dp).size(40.dp, 47.dp))
     }
 }

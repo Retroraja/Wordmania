@@ -248,7 +248,9 @@ fun TownScreen(
                 if (vUnlocked) for (k in 0 until 8) if (spotFixed(progress, vd, k)) add(k)
                 if (vUnlocked && progress.tasksDone(vd.world) >= vd.tasks.size) add(8)
             }
-            key(view) { TownPicture(vd.world, fixedSpots, stage, grey = !vUnlocked, modifier = Modifier.fillMaxSize()) }
+            // 1.5.94: a spot with several tasks (the Candy bakery: sign, then paint) stays grey until its last task is done.
+            val unpainted = fixedSpots.filter { k -> vd.tasks.withIndex().any { (i, t) -> t.spot == k && !progress.taskDone(vd.world, i) } }.toSet()
+            key(view) { TownPicture(vd.world, fixedSpots, stage, grey = !vUnlocked, unpainted = unpainted, modifier = Modifier.fillMaxSize()) }
             if (vd.world > current) Text(
                 "🔒 ${vd.name}\nComing after ${WORLDS[vd.world - 1].name}", Modifier.align(Alignment.Center).background(Color(0xAAFFFFFF), RoundedCornerShape(14.dp)).padding(12.dp),
                 color = Color(0xFF1B2140), fontSize = 20.sp, fontWeight = Heavy, textAlign = TextAlign.Center,

@@ -503,7 +503,7 @@ fun WinDialog(c: GameController, activity: Activity, onNext: () -> Unit, onTown:
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 @Suppress("UNUSED_VARIABLE") val v = c.progress.version
-                if (canBuildNow(c.progress)) BuildReadyButton { sounds.play("pop"); TownNav.openBuild = true; onTown() }
+                if (canBuildNow(c.progress)) BuildReadyButton(c.progress) { sounds.play("pop"); TownNav.openBuild = true; onTown() }
                 else ArcadeButton("🏠 Town", color = Palette.slate, textSize = 20.sp, onClick = { sounds.play("pop"); onTown() })
                 if (!last) ArcadeButton("Next ▶", textSize = 26.sp, modifier = Modifier.scale(glow), onClick = { sounds.play("pop"); onNext() })
             }

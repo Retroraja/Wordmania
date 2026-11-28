@@ -48,7 +48,7 @@ fun CoinBadge(progress: Progress, modifier: Modifier = Modifier, hold: Int = 0) 
     LaunchedEffect(CoinFly.landed) { if (CoinFly.landed > 0) { bump.snapTo(1.18f); bump.animateTo(1f, tween(160)) } }
     Row(
         modifier
-            .onGloballyPositioned { CoinFly.coinAt = it.positionInRoot() + androidx.compose.ui.geometry.Offset(it.size.width * 0.25f, it.size.height / 2f) }
+            .then(CoinFly.Target(brick = false))
             .scale(bump.value)
             .background(Color(0xCC1A3A9C), RoundedCornerShape(14.dp)).border(2.dp, Palette.gold, RoundedCornerShape(14.dp)).padding(horizontal = 10.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -62,7 +62,7 @@ fun CoinBadge(progress: Progress, modifier: Modifier = Modifier, hold: Int = 0) 
 fun BrickBadge(progress: Progress, modifier: Modifier = Modifier, hold: Int = 0) {
     Row(
         modifier
-            .onGloballyPositioned { CoinFly.brickAt = it.positionInRoot() + androidx.compose.ui.geometry.Offset(it.size.width * 0.25f, it.size.height / 2f) }
+            .then(CoinFly.Target(brick = true))
             .background(Color(0xCC1A3A9C), RoundedCornerShape(14.dp)).border(2.dp, Color(0xFFFF8A65), RoundedCornerShape(14.dp)).padding(horizontal = 10.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
