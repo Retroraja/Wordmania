@@ -121,7 +121,7 @@ fun StudioIntro(sounds: SoundFx, onDone: () -> Unit) {
         if (ok) {
             Fx.backdrop("intro")
             Fx.await("introName", 6800)
-            sounds.play("wordnoid")
+            sounds.play("wordnoid:now")
             Fx.await("introDone", 2500)
             delay(500)
             finish()
@@ -143,7 +143,7 @@ private fun FlatIntro(sounds: SoundFx, finish: () -> Unit) {
         sounds.play("fanfare")
         delay(1300)
         step = 1
-        sounds.play("wordnoid")
+        sounds.play("wordnoid:now")
         delay(1600)
         finish()
     }

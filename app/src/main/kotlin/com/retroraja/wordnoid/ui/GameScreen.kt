@@ -739,21 +739,17 @@ fun BoosterHelpCard(b: Booster, onTry: () -> Unit) {
 /** Every win: a big 3D "WORDNOID!" with Tiko's voice. Levels 1-3 then go to town, later levels show the win screen. */
 @Composable
 private fun BigWin(c: GameController, sounds: SoundFx, onDone: () -> Unit) {
+    // 1.5.92: a light 2D "WORDNOID!" (the 3D one made the board stutter on some phones).
     LaunchedEffect(Unit) {
         sounds.play("fanfare")
         sounds.play("wordnoid")
-        if (Fx.ok) {
-            Fx.call("bigWin", Fx.obj("text" to "WORDNOID!"))
-            Fx.await("bigWinDone", 6000)
-        } else kotlinx.coroutines.delay(2600)
+        kotlinx.coroutines.delay(2200)
         onDone()
     }
+    val pop = remember { Animatable(0.2f) }
+    LaunchedEffect(Unit) { pop.animateTo(1f, spring(dampingRatio = 0.35f)) }
     Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) {}, contentAlignment = Alignment.Center) {
-        if (!Fx.ok) {
-            val pop = remember { Animatable(0.2f) }
-            LaunchedEffect(Unit) { pop.animateTo(1f, spring(dampingRatio = 0.35f)) }
-            ArcadeText("WORDNOID!", 72.sp, Palette.gold, modifier = Modifier.scale(pop.value))
-        }
+        ArcadeText("WORDNOID!", 72.sp, Palette.gold, modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value })
     }
 }
 

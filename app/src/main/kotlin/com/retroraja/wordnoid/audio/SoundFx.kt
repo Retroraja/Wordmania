@@ -81,7 +81,9 @@ class SoundFx(context: Context) {
         listOf("tap", "pick", "use", "swap", "build").none { t.lowercase().contains(it) }
 
     fun play(name: String) {
-        if (name == "wordnoid") { voice?.say(Voice.WORDNOID); return }
+        if (name == "wordnoid") { voice?.sayName(); return }
+        // Intro/title: only if it can play right now (never late, on the next screen).
+        if (name == "wordnoid:now") { voice?.sayName(onlyIfInstant = true); return }
         if (name.startsWith("say:")) { val t = name.removePrefix("say:"); if (isReaction(t)) voice?.say(t); return }
         // Select + Match update (user 2026-11-28): no explaining voice lines (daily gift, power meter, build, tutorials, tips).
         // Only short in-game reactions ("Great!", "Wow!", "Wordnoid!") are spoken.
