@@ -70,15 +70,30 @@ fun StoryScreen(progress: Progress, sounds: SoundFx, land: Int, part: String, on
         }
         onDone()
     }
-    // Select + Match update (lag fix): the story is shown as pictures with a slow zoom, not live 3D.
+    // 1.5: the story is a smooth video of the animated 3D story (made offline), so cheap phones play it without lag.
+    // Its sound effects play in time with the video. (Pictures are the fallback if a video is missing.)
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    var loaded by remember { mutableStateOf<List<StoryPics.Pic>?>(null) }
-    LaunchedEffect(Unit) {
-        Fx.backdrop(null) // no live 3D behind the pictures
-        val parts = buildList {
+    val parts = remember {
+        buildList {
             add("$land-$part")
             if (part == "complete" && land < 4 && !progress.seen(Story.seenKey(land + 1, "intro"))) add("${land + 1}-intro")
         }
+    }
+    val videos = remember { parts.map { StoryVideo.rawId(ctx, it) } }
+    if (videos.all { it != 0 }) {
+        LaunchedEffect(Unit) { Fx.backdrop(null) }
+        var partIndex by remember { mutableStateOf(0) }
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            androidx.compose.runtime.key(partIndex) {
+                StoryVideo.Player(videos[partIndex], StoryVideo.sfx(ctx, parts[partIndex]), sounds, Modifier.fillMaxSize()) {
+                    if (partIndex < videos.size - 1) partIndex++ else finish()
+                }
+            }
+        }
+    } else {
+    var loaded by remember { mutableStateOf<List<StoryPics.Pic>?>(null) }
+    LaunchedEffect(Unit) {
+        Fx.backdrop(null) // no live 3D behind the pictures
         loaded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { parts.flatMap { StoryPics.load(ctx, it) } }
     }
     val pics = loaded ?: run { Box(Modifier.fillMaxSize().background(Color.Black)); return }
@@ -101,6 +116,7 @@ fun StoryScreen(progress: Progress, sounds: SoundFx, land: Int, part: String, on
                 modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = zoom.value; scaleY = zoom.value },
             )
         }
+    }
     }
     var canSkip by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { delay(2500); canSkip = true }
@@ -126,4 +142,42 @@ object StoryPics {
             Pic(bmp.asImageBitmap(), o.getInt("ms"))
         }
     } catch (e: Exception) { emptyList() }
+}
+
+/** Story videos: res/raw/story_<land>_<part>.mp4 + assets/story/<land>-<part>.sfx.json ([ms, sound] pairs). */
+object StoryVideo {
+    fun rawId(ctx: android.content.Context, name: String): Int =
+        ctx.resources.getIdentifier("story_" + name.replace('-', '_'), "raw", ctx.packageName)
+
+    fun sfx(ctx: android.content.Context, name: String): List<Pair<Int, String>> = try {
+        val a = org.json.JSONArray(ctx.assets.open("story/$name.sfx.json").bufferedReader().use { it.readText() })
+        (0 until a.length()).map { val e = a.getJSONArray(it); e.getInt(0) to e.getString(1) }
+    } catch (e: Exception) { emptyList() }
+
+    @Composable
+    fun Player(rawId: Int, sfx: List<Pair<Int, String>>, sounds: SoundFx, modifier: Modifier, onEnd: () -> Unit) {
+        var view by remember { mutableStateOf<android.widget.VideoView?>(null) }
+        androidx.compose.ui.viewinterop.AndroidView(
+            factory = { c ->
+                android.widget.VideoView(c).apply {
+                    setVideoURI(android.net.Uri.parse("android.resource://${c.packageName}/$rawId"))
+                    setOnPreparedListener { mp -> mp.setVolume(0f, 0f); start() }
+                    setOnCompletionListener { onEnd() }
+                    setOnErrorListener { _, _, _ -> onEnd(); true }
+                    view = this
+                }
+            },
+            modifier = modifier,
+        )
+        // Sound effects in time with the video.
+        LaunchedEffect(view) {
+            val v = view ?: return@LaunchedEffect
+            var next = 0
+            while (next < sfx.size) {
+                val pos = if (v.isPlaying) v.currentPosition else -1
+                while (pos >= 0 && next < sfx.size && sfx[next].first <= pos) { sounds.play(sfx[next].second); next++ }
+                delay(40)
+            }
+        }
+    }
 }

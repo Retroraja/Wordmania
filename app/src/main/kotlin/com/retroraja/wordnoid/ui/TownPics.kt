@@ -105,6 +105,11 @@ class TownStage {
     val reveal = Animatable(0f)
     val ghost = Animatable(0f)
     val pop = Animatable(0f)
+    /** 1.5 livelier build: screen shake, wooden scaffold, white flash when the lights come on, big cheering jumps. */
+    val shake = Animatable(0f)
+    val scaffold = Animatable(0f)
+    val flash = Animatable(0f)
+    var bigHop by mutableStateOf(false)
     var say by mutableStateOf<String?>(null)
     var banner by mutableStateOf<String?>(null)
     val parts = mutableStateListOf<Part>()
@@ -112,7 +117,7 @@ class TownStage {
 
     class Part(val x: Float, val y: Float, val vx: Float, val vy: Float, val born: Long, val life: Long, val kind: Int, val color: Color, val size: Float)
 
-    /** [kind] 0 = dust puff, 1 = star, 2 = confetti, 3 = brick. Positions are picture fractions. */
+    /** [kind] 0 = dust puff, 1 = star, 2 = confetti, 3 = brick, 4 = rubble chunk, 5 = coin. Positions are picture fractions. */
     fun burst(x: Float, y: Float, n: Int, kind: Int, spread: Float = 0.04f) {
         val cols = listOf(Color(0xFFFFE27A), Color(0xFFFF7EB6), Color(0xFF7FE3FF), Color(0xFF8CF08C), Color.White)
         repeat(n) {
@@ -120,8 +125,9 @@ class TownStage {
             val sp = spread * (0.4f + Random.nextFloat())
             parts += Part(
                 x, y, cos(a) * sp, sin(a) * sp - (if (kind == 0) 0.01f else 0.03f), clock,
-                if (kind == 2) 1600L else 700L + Random.nextLong(300), kind,
-                if (kind == 0) Color(0xEEFFF7FB) else cols[it % cols.size], if (kind == 0) 0.018f + Random.nextFloat() * 0.015f else 0.008f,
+                if (kind == 2) 1600L else if (kind == 5) 1100L else 700L + Random.nextLong(300), kind,
+                when (kind) { 0 -> Color(0xEEFFF7FB); 4 -> listOf(Color(0xFF8F8A9C), Color(0xFFA9A3B6), Color(0xFFB0855D))[it % 3]; 5 -> Color(0xFFFFC93C); else -> cols[it % cols.size] },
+                when (kind) { 0 -> 0.018f + Random.nextFloat() * 0.015f; 4 -> 0.009f + Random.nextFloat() * 0.008f; 5 -> 0.014f; else -> 0.008f },
             )
         }
     }
@@ -159,8 +165,9 @@ fun TownPicture(world: Int, fixed: Set<Int>, stage: TownStage, grey: Boolean, mo
         fun layout(): Triple<Float, Float, Float> {
             val ph = sh * stage.zoom.value
             val pw = ph * p.aspect
-            val left = (sw / 2f - stage.u.value * pw).coerceIn(sw - pw, 0f)
-            val top = (sh / 2f - stage.v.value * ph).coerceIn(sh - ph, 0f)
+            val sk = stage.shake.value * ph * 0.012f
+            val left = (sw / 2f - stage.u.value * pw).coerceIn(sw - pw, 0f) + sk * sin(stage.clock * 0.09f)
+            val top = (sh / 2f - stage.v.value * ph).coerceIn(sh - ph, 0f) + sk * cos(stage.clock * 0.11f)
             return Triple(left, top, ph)
         }
         Canvas(
@@ -196,14 +203,32 @@ fun TownPicture(world: Int, fixed: Set<Int>, stage: TownStage, grey: Boolean, mo
                     clipRect(x - w, y + h * (1f - stage.reveal.value) - 1f, x + 2 * w, y + h + 2f) {
                         withTransform({ scale(1f / kotlin.math.sqrt(q), q, Offset(x + w / 2f, y + h)) }) {
                             drawImage(img, dstOffset = IntOffset(x.roundToInt(), y.roundToInt()), dstSize = IntSize(w.roundToInt(), h.roundToInt()))
+                            // Lights on: a white flash over the new building.
+                            if (stage.flash.value > 0f) drawImage(
+                                img, dstOffset = IntOffset(x.roundToInt(), y.roundToInt()), dstSize = IntSize(w.roundToInt(), h.roundToInt()),
+                                alpha = 0.75f * stage.flash.value, colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFFFFF6D0), androidx.compose.ui.graphics.BlendMode.SrcAtop),
+                            )
                         }
+                    }
+                    // Wooden scaffold around the building while it goes up.
+                    if (stage.scaffold.value > 0f) {
+                        val sc = stage.scaffold.value
+                        val wood = Color(0xFFC98B4A)
+                        val dark = Color(0xFF8A5A2B)
+                        val sx0 = x + w * 0.08f; val sx1 = x + w * 0.92f
+                        val sTop = y + h - h * 0.95f * sc
+                        val bw = ph * 0.007f
+                        for (px in listOf(sx0, (sx0 + sx1) / 2f, sx1)) drawLine(dark, Offset(px, y + h), Offset(px, sTop), bw * 1.3f)
+                        var py = y + h - h * 0.2f
+                        while (py > sTop) { drawLine(wood, Offset(sx0 - bw * 2, py), Offset(sx1 + bw * 2, py), bw * 1.6f); py -= h * 0.22f }
+                        drawLine(dark, Offset(sx0, y + h), Offset(sx1, sTop.coerceAtLeast(y + h * 0.3f)), bw)
                     }
                 } else drawImage(img, dstOffset = IntOffset(x.roundToInt(), y.roundToInt()), dstSize = IntSize(w.roundToInt(), h.roundToInt()), colorFilter = tint)
             }
             // Dust, stars and confetti.
             for (pt in stage.parts) {
                 val k = ((stage.clock - pt.born).toFloat() / pt.life).coerceIn(0f, 1f)
-                val g = if (pt.kind == 0) 0f else 0.12f
+                val g = when (pt.kind) { 0 -> 0f; 4 -> 0.3f; 3 -> 0f; else -> 0.12f }
                 val px = left + (pt.x + pt.vx * k * 2f) * pw
                 val py = top + (pt.y + pt.vy * k * 2f + g * k * k) * ph
                 val r = pt.size * ph * (if (pt.kind == 0) 1f + k * 1.6f else 1f)
@@ -211,6 +236,9 @@ fun TownPicture(world: Int, fixed: Set<Int>, stage: TownStage, grey: Boolean, mo
                 when (pt.kind) {
                     0 -> drawCircle(pt.color.copy(alpha = 0.85f * a), r, Offset(px, py))
                     2 -> drawRect(pt.color.copy(alpha = a), Offset(px - r, py - r / 2), androidx.compose.ui.geometry.Size(r * 2, r))
+                    3 -> drawRect(pt.color.copy(alpha = a), Offset(px - r * 1.4f, py - r * 0.7f), androidx.compose.ui.geometry.Size(r * 2.8f, r * 1.4f))
+                    4 -> withTransform({ rotate(k * 540f, Offset(px, py)) }) { drawRect(pt.color.copy(alpha = a), Offset(px - r, py - r), androidx.compose.ui.geometry.Size(r * 2, r * 2)) }
+                    5 -> { drawCircle(Color(0xFFB8860B).copy(alpha = a), r, Offset(px, py)); drawCircle(pt.color.copy(alpha = a), r * 0.78f, Offset(px, py)) }
                     else -> drawCircle(pt.color.copy(alpha = a), r, Offset(px, py))
                 }
             }
@@ -220,7 +248,7 @@ fun TownPicture(world: Int, fixed: Set<Int>, stage: TownStage, grey: Boolean, mo
         val pw = ph * p.aspect
         val tSize = with(density) { (ph * 0.17f).toDp() }
         val tx = left + stage.tikoX.value * pw
-        val ty = top + stage.tikoY.value * ph - abs(sin(stage.tikoHop.value * Math.PI.toFloat())) * ph * 0.05f
+        val ty = top + stage.tikoY.value * ph - abs(sin(stage.tikoHop.value * Math.PI.toFloat())) * ph * (if (stage.bigHop) 0.12f else 0.05f)
         Tiko(
             Modifier.offset { IntOffset((tx - ph * 0.085f).roundToInt(), (ty - ph * 0.17f).roundToInt()) }.size(tSize),
         )
@@ -244,53 +272,69 @@ fun TownPicture(world: Int, fixed: Set<Int>, stage: TownStage, grey: Boolean, mo
 suspend fun TownStage.buildSpot(pics: TownPics.Pics?, spot: Int, cost: Int, line: String?, sounds: SoundFx) {
     val s = pics?.spots?.getOrNull(spot)
     if (s == null || s.image == null) { delay(600); sounds.play("fanfare"); return }
-    val zoomTo = 1.55f
-    sounds.play("whoosh")
-    reveal.snapTo(0f); ghost.snapTo(0f); pop.snapTo(0f)
-    building = spot
     coroutineScope {
-        launch { u.animateTo(s.cx, tween(1000, easing = FastOutSlowInEasing)) }
-        launch { v.animateTo((s.y + s.h * 0.55f).coerceIn(0.3f, 0.7f), tween(1000, easing = FastOutSlowInEasing)) }
-        launch { zoom.animateTo(zoomTo, tween(1000, easing = FastOutSlowInEasing)) }
-        // Tiko hops to the side of the spot.
-        val toX = (s.x + s.w + 0.02f).coerceAtMost(0.97f)
-        val toY = (s.y + s.h).coerceIn(0.45f, 0.92f)
-        val hops = (abs(toX - tikoX.value) / 0.04f).roundToInt().coerceIn(2, 9)
-        launch { tikoX.animateTo(toX, tween(hops * 220, easing = LinearEasing)) }
-        launch { tikoY.animateTo(toY, tween(hops * 220, easing = LinearEasing)) }
-        launch { repeat(hops) { tikoHop.snapTo(0f); sounds.play("drop"); tikoHop.animateTo(1f, tween(220, easing = LinearEasing)) }; tikoHop.snapTo(0f) }
-    }
-    say = line
-    // Dust: the rubble is cleared.
-    sounds.play("thunk")
-    burst(s.x + s.w / 2f, s.y + s.h * 0.95f, 14, 0, 0.05f)
-    ghost.animateTo(1f, tween(500))
-    reveal.snapTo(0.06f)
-    for (i in 1..cost.coerceAtLeast(1)) {
-        // A brick arcs from Tiko into the building.
-        val fromX = tikoX.value; val fromY = tikoY.value - 0.1f
-        val toX = s.x + s.w * (0.3f + Random.nextFloat() * 0.4f)
-        val toY = s.y + s.h * (1f - reveal.value).coerceIn(0.1f, 0.95f)
-        val fly = Animatable(0f)
-        fly.animateTo(1f, tween(380, easing = LinearEasing)) {
-            parts.removeAll { it.kind == 3 }
-            val k = value
-            parts += TownStage.Part(fromX + (toX - fromX) * k, fromY + (toY - fromY) * k - sin(k * Math.PI.toFloat()) * 0.12f, 0f, 0f, clock, 60, 3, Color(0xFFD9563B), 0.012f)
+        val zoomTo = 1.55f
+        sounds.play("whoosh")
+        reveal.snapTo(0f); ghost.snapTo(0f); pop.snapTo(0f)
+        building = spot
+        coroutineScope {
+            launch { u.animateTo(s.cx, tween(1000, easing = FastOutSlowInEasing)) }
+            launch { v.animateTo((s.y + s.h * 0.55f).coerceIn(0.3f, 0.7f), tween(1000, easing = FastOutSlowInEasing)) }
+            launch { zoom.animateTo(zoomTo, tween(1000, easing = FastOutSlowInEasing)) }
+            // Tiko hops to the side of the spot.
+            val toX = (s.x + s.w + 0.02f).coerceAtMost(0.97f)
+            val toY = (s.y + s.h).coerceIn(0.45f, 0.92f)
+            val hops = (abs(toX - tikoX.value) / 0.04f).roundToInt().coerceIn(2, 9)
+            launch { tikoX.animateTo(toX, tween(hops * 220, easing = LinearEasing)) }
+            launch { tikoY.animateTo(toY, tween(hops * 220, easing = LinearEasing)) }
+            launch { repeat(hops) { tikoHop.snapTo(0f); sounds.play("drop"); tikoHop.animateTo(1f, tween(220, easing = LinearEasing)) }; tikoHop.snapTo(0f) }
         }
-        parts.removeAll { it.kind == 3 }
+        say = line
+        // Rubble shakes, then flies away in chunks with dust.
         sounds.play("thunk")
-        burst(toX, toY, 6, 0, 0.03f)
-        reveal.animateTo(if (i == cost) 1f else 0.06f + 0.94f * i / cost, tween(420))
+        shake.snapTo(1f); launch { shake.animateTo(0f, tween(450)) }
+        burst(s.x + s.w / 2f, s.y + s.h * 0.95f, 14, 0, 0.05f)
+        burst(s.x + s.w / 2f, s.y + s.h * 0.9f, 12, 4, 0.08f)
+        ghost.animateTo(1f, tween(500))
+        // The wooden scaffold pops up.
+        sounds.play("pop")
+        scaffold.animateTo(1f, tween(450, easing = androidx.compose.animation.core.EaseOutBack))
+        reveal.snapTo(0.06f)
+        for (i in 1..cost.coerceAtLeast(1)) {
+            // A brick arcs from Tiko into the building, leaving a short trail.
+            val fromX = tikoX.value; val fromY = tikoY.value - 0.1f
+            val toX = s.x + s.w * (0.3f + Random.nextFloat() * 0.4f)
+            val toY = s.y + s.h * (1f - reveal.value).coerceIn(0.1f, 0.95f)
+            val fly = Animatable(0f)
+            fly.animateTo(1f, tween(380, easing = LinearEasing)) {
+                val k = value
+                parts += TownStage.Part(fromX + (toX - fromX) * k, fromY + (toY - fromY) * k - sin(k * Math.PI.toFloat()) * 0.12f, 0f, 0f, clock, 180, 3, Color(0xFFD9563B), 0.012f)
+            }
+            sounds.play("thunk")
+            shake.snapTo(0.5f); launch { shake.animateTo(0f, tween(220)) }
+            burst(toX, toY, 6, 0, 0.03f)
+            // Each floor rises with a little bounce.
+            reveal.animateTo(if (i == cost) 1f else 0.06f + 0.94f * i / cost, tween(480, easing = androidx.compose.animation.core.EaseOutBack))
+        }
+        // Scaffold comes down, lights come on.
+        launch { scaffold.animateTo(0f, tween(350)) }
+        ghost.animateTo(0f, tween(300))
+        sounds.play("pop")
+        flash.snapTo(1f); launch { flash.animateTo(0f, tween(700)) }
+        burst(s.x + s.w / 2f, s.y + s.h * 0.4f, 16, 1, 0.06f)
+        pop.snapTo(0f)
+        launch { pop.animateTo(1f, tween(800, easing = LinearEasing)) }
+        sounds.play("fanfare")
+        burst(s.x + s.w / 2f, s.y, 40, 2, 0.07f)
+        burst(s.x + s.w / 2f, s.y + s.h * 0.3f, 12, 5, 0.07f)
+        sounds.play("coin")
+        // Tiko cheers with big jumps.
+        bigHop = true
+        repeat(3) { tikoHop.snapTo(0f); tikoHop.animateTo(1f, tween(320, easing = LinearEasing)) }
+        tikoHop.snapTo(0f); bigHop = false
+        delay(500)
+        say = null
     }
-    ghost.animateTo(0f, tween(300))
-    sounds.play("pop")
-    burst(s.x + s.w / 2f, s.y + s.h * 0.4f, 16, 1, 0.06f)
-    pop.snapTo(0f)
-    pop.animateTo(1f, tween(800, easing = LinearEasing))
-    sounds.play("fanfare")
-    burst(s.x + s.w / 2f, s.y, 40, 2, 0.07f)
-    delay(1100)
-    say = null
 }
 
 /** Back to the street view after a build. */
