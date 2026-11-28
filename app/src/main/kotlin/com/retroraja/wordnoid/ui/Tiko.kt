@@ -101,7 +101,7 @@ fun Tiko(modifier: Modifier = Modifier, color: Color = Palette.tiko, letter: Cha
 
 /** The strip under the board where Tiko talks: goals at the start, tutorials, hint words. */
 @Composable
-fun TikoStrip(text: String, modifier: Modifier = Modifier, tikoSize: Dp = 44.dp, highlight: Boolean = false) {
+fun TikoStrip(text: String, modifier: Modifier = Modifier, tikoSize: Dp = 44.dp, highlight: Boolean = false, alert: Boolean = false) {
     val anim = rememberInfiniteTransition(label = "strip")
     val bob by anim.animateFloat(0f, -4f, infiniteRepeatable(tween(600), RepeatMode.Reverse), label = "bob")
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -110,8 +110,8 @@ fun TikoStrip(text: String, modifier: Modifier = Modifier, tikoSize: Dp = 44.dp,
             Modifier
                 .padding(start = 6.dp)
                 .fillMaxWidth()
-                .background(Color.White, RoundedCornerShape(14.dp))
-                .border(2.dp, if (highlight) Palette.gold else Palette.tiko, RoundedCornerShape(14.dp))
+                .background(if (alert) Color(0xFFFFC93C) else Color.White, RoundedCornerShape(14.dp))
+                .border(if (alert) 3.dp else 2.dp, if (alert) Color(0xFFFF5A1F) else if (highlight) Palette.gold else Palette.tiko, RoundedCornerShape(14.dp))
                 .padding(horizontal = 10.dp, vertical = 5.dp),
         ) {
             Text(text, fontFamily = BodyFont, fontSize = 14.sp, lineHeight = 17.sp, color = Color(0xFF1B2140), fontWeight = Heavy, maxLines = 2)

@@ -194,7 +194,7 @@ class GameController(
 
     /** The text in Tiko's strip right now. */
     val stripText: String
-        get() = tutorial?.text ?: message ?: (if (hintWords.isNotEmpty()) "💡 Swap the glowing tiles, then tap ${hintWords.first()} and MATCH!" + (if (hintWords.size > 1) " Or try: " + hintWords.drop(1).joinToString(", ") else "") else lockText() ?: tikoSay)
+        get() = tutorial?.text ?: message ?: (if (noMovesLeft) "⏳ Last move! MATCH a word" else null) ?: (if (hintWords.isNotEmpty()) "💡 Swap the glowing tiles, then tap ${hintWords.first()} and MATCH!" + (if (hintWords.size > 1) " Or try: " + hintWords.drop(1).joinToString(", ") else "") else lockText() ?: tikoSay)
 
     /** Locked letters on the board right now. */
     val lockedCells: List<Pos> get() = board.positions().filter { board[it].locked }
@@ -516,13 +516,9 @@ class GameController(
         idleJob?.cancel()
         if (autoHint) { hint = null; autoHint = false }
         idleJob = scope.launch {
-            delay(if (level.number <= 10) 5_000 else 12_000)
-            if (!busy && status == GameStatus.PLAYING && armed == null && hint == null && tutorial == null && mysteryCards == null) {
-                hint = game.hint()
-                autoHint = hint != null
-            }
-            // Still nothing after about 8 more seconds: the best booster glows (from Level 6).
-            delay(8_000)
+            // 1.5 (user): no auto hint arrow any more (with MATCH it pointed at swaps that did nothing).
+            // After a long pause the best booster glows (from Level 6).
+            delay(20_000)
             if (!busy && status == GameStatus.PLAYING && armed == null && tutorial == null && mysteryCards == null && nudge == null && level.number > 5) suggestBooster()
         }
     }
@@ -891,7 +887,7 @@ class GameController(
         status = r.status
         if (status == GameStatus.PLAYING && game.outOfMoves && !noMovesLeft) {
             noMovesLeft = true
-            say("No moves left! MATCH the words on the board, or tap Give up.", 5000)
+            sounds.play("ding")
         } else if (!game.outOfMoves) noMovesLeft = false
         busy = false
         if (fx0.words.isNotEmpty() && nudge != Booster.SHUFFLE) nudge = null

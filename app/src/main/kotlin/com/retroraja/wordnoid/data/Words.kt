@@ -17,6 +17,11 @@ object Words {
             dict ?: run {
                 val start = SystemClock.elapsedRealtime()
                 val bytes = context.applicationContext.assets.open("play_words.txt").use { it.readBytes() }
+                // 1.5: MATCH accepts every English word (rude words removed). Hints and levels keep the everyday list.
+                runCatching {
+                    val all = context.applicationContext.assets.open("match_words.txt").use { it.readBytes() }
+                    com.retroraja.wordnoid.core.MatchWords.dict = Dictionary.fromSortedBytes(all)
+                }
                 Dictionary.fromSortedBytes(bytes).also {
                     dict = it
                     Log.i("Wordnoid", "Loaded ${it.size} words in ${SystemClock.elapsedRealtime() - start} ms")

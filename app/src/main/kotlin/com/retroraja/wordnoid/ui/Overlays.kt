@@ -431,7 +431,7 @@ fun WatchButton(text: String, spot: Ads.Spot, activity: Activity, onReward: () -
     if (!Ads.spotAvailable(spot)) return
     var note by remember { mutableStateOf<String?>(null) }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        ArcadeButton("▶ $text", color = Color(0xFFE0457B), textSize = 15.sp) {
+        ArcadeButton("📺 Watch ad → $text", color = Color(0xFFE0457B), textSize = 15.sp) {
             Ads.showRewarded(activity, spot, onReward = { note = null; onReward() }, onFail = { note = it })
         }
         note?.let { Text(it, color = Palette.cream, fontSize = 11.sp) }
@@ -497,7 +497,7 @@ fun WinDialog(c: GameController, activity: Activity, onNext: () -> Unit, onTown:
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 @Suppress("UNUSED_VARIABLE") val v = c.progress.version
-                if (canBuildNow(c.progress)) BuildReadyButton { sounds.play("pop"); onTown() }
+                if (canBuildNow(c.progress)) BuildReadyButton { sounds.play("pop"); TownNav.openBuild = true; onTown() }
                 else ArcadeButton("🏠 Town", color = Palette.slate, textSize = 20.sp, onClick = { sounds.play("pop"); onTown() })
                 if (!last) ArcadeButton("Next ▶", textSize = 26.sp, modifier = Modifier.scale(glow), onClick = { sounds.play("pop"); onNext() })
             }
@@ -536,11 +536,6 @@ fun LoseDialog(c: GameController, activity: Activity, onRetry: () -> Unit, onMap
             }
             val left = c.level.targets.filter { it.left(c.stats) > 0 }.joinToString("\n") { "${it.icon} ${it.left(c.stats)} more: ${it.text}" }
             Text("Still needed:\n$left", color = Color.White, fontSize = 14.sp, textAlign = TextAlign.Center, lineHeight = 18.sp)
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "➕5 MOVES and finish it!", Modifier.scale(glow).background(Palette.green, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 3.dp),
-                color = Color.White, fontSize = 18.sp, fontWeight = Heavy,
-            )
             if (c.progress.streak > 0) {
                 Spacer(Modifier.height(4.dp))
                 Text("🔥 Finish it to keep your ${c.progress.streak}-win streak!", color = Color(0xFFFFB74D), fontSize = 14.sp, fontWeight = Heavy)

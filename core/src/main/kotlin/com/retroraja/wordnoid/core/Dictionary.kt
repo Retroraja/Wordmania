@@ -139,3 +139,8 @@ class Dictionary(private val words: WordSet, private val common: WordSet) {
         }
     }
 }
+
+/** 1.5: MATCH accepts every English word (match_words.txt, rude words removed). Hints, levels and bots keep the everyday list. */
+object MatchWords {
+    @Volatile var dict: Dictionary? = null
+}

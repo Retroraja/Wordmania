@@ -94,7 +94,8 @@ object Ads {
 
     /** Can this Watch button be shown? (after the tutorials, daily caps). */
     fun spotAvailable(spot: Spot): Boolean =
-        ::progress.isInitialized && spot in LIVE_SPOTS && progress.unlocked >= FIRST_AUTO_LEVEL &&
+        // 1.5: the optional "+5 moves" video is offered from Level 2 (automatic ads still only from Level 4).
+        ::progress.isInitialized && spot in LIVE_SPOTS && progress.unlocked >= (if (spot == Spot.CONTINUE) 2 else FIRST_AUTO_LEVEL) &&
             progress.adsToday < Progress.DAILY_AD_CAP && progress.spotUses(spot.name) < spot.perDay
 
     private fun request() = AdRequest.Builder().build()
@@ -120,7 +121,7 @@ object Ads {
                 landscape(activity)
                 rewarded = null; rewardedReady = false
                 loadRewarded(activity)
-                if (earned) onReward() else onFail("Watch to the end to get the reward")
+                if (!earned) onFail("Watch to the end to get the reward")
             }
             override fun onAdFailedToShowFullScreenContent(e: com.google.android.gms.ads.AdError) {
                 landscape(activity)
@@ -131,10 +132,14 @@ object Ads {
         }
         lastFullAd = System.currentTimeMillis()
         Analytics.ad("rewarded", spot.name)
+        // 1.5: the reward is given the moment it is earned (not when the ad closes), so a trip to the Play Store
+        // from the ad never loses it. The level stays as it was underneath.
         ad.show(activity) {
+            if (earned) return@show
             earned = true
             progress.adWatched()
             progress.spotUsed(spot.name)
+            activity.runOnUiThread { onReward() }
         }
     }
 

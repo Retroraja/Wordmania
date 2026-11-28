@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -126,7 +127,7 @@ fun GameScreen(
                     if (level.boss && Fx.ok) Spacer(Modifier.height(bossH))
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { BoardView(c, cell) }
                     Box(Modifier.height(stripH).clickable(remember { MutableInteractionSource() }, null) { c.dismissTutorial() }, contentAlignment = Alignment.Center) {
-                        TikoStrip(c.stripText, highlight = c.tutorial != null || c.message != null)
+                        TikoStrip(c.stripText, highlight = c.tutorial != null || c.message != null, alert = c.noMovesLeft && c.message == null && c.tutorial == null)
                     }
                 }
                 // The panel always shows: the MATCH button lives there (Level 1 has no boosters yet).
@@ -393,7 +394,11 @@ private fun RightPanel(c: GameController, modifier: Modifier, covered: Boolean, 
     }
 }
 
-/** The big MATCH button: lights up at 3+ picked letters. Out of moves (with words left), a small Give up shows under it. */
+/**
+ * The big MATCH button (1.5): a real 3D button with a gap from the panel edges, a thick gold border and a shadow under it.
+ * The land's own colour while waiting; bright green with a pulse at 3+ picked letters. After the last move,
+ * "No word? End level" shows under it.
+ */
 @Composable
 private fun MatchButton(c: GameController) {
     val ready = c.picked.size >= 3 && c.armed == null
@@ -401,32 +406,39 @@ private fun MatchButton(c: GameController) {
     val pulse by anim.animateFloat(1f, 1.06f, infiniteRepeatable(tween(500), RepeatMode.Reverse), label = "mp")
     val k = if (ready) pulse else 1f
     val handHere = c.tutorial?.match == true && c.tutorial?.cells?.size == c.picked.size
-    Box(contentAlignment = Alignment.Center) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(62.dp)
-                .graphicsLayer { scaleX = k; scaleY = k }
-                .background(
-                    if (ready) Brush.verticalGradient(listOf(Color(0xFF8CFFA8), Color(0xFF1FAE56)))
-                    else Brush.verticalGradient(listOf(Color(0xFF8A93A8), Color(0xFF5B6478))),
-                    RoundedCornerShape(18.dp),
-                )
-                .border(3.dp, if (ready) Color.White else Color(0x88FFFFFF), RoundedCornerShape(18.dp))
-                .clickable(remember { MutableInteractionSource() }, null) { c.matchTapped() },
-            contentAlignment = Alignment.Center,
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("MATCH", fontFamily = ArcadeFont, fontSize = 22.sp, color = if (ready) Color(0xFF063B1B) else Color(0xFFDDE2EE))
-                if (c.picked.isNotEmpty()) Text(c.picked.joinToString("") { c.board[it].letter.uppercaseChar().toString() },
-                    fontSize = 11.sp, color = if (ready) Color(0xFF063B1B) else Color.White, fontWeight = Heavy, maxLines = 1)
+    val w = worldOf(c.level.number)
+    val src = remember { MutableInteractionSource() }
+    val pressed by src.collectIsPressedAsState()
+    val face = if (ready) listOf(Color(0xFF8CFFA8), Color(0xFF1FAE56)) else listOf(w.top, w.bottom)
+    val shadow = if (ready) Color(0xFF0E6B33) else Color(0xFF3A1F66)
+    val drop = if (pressed) 1.dp else 5.dp
+    Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(66.dp).graphicsLayer { scaleX = k; scaleY = k }) {
+            // 3D shadow under the button.
+            Box(Modifier.fillMaxWidth().height(60.dp).align(Alignment.BottomCenter).background(shadow, RoundedCornerShape(20.dp)))
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(60.dp)
+                    .offset(y = 5.dp - drop)
+                    .background(Brush.verticalGradient(face), RoundedCornerShape(20.dp))
+                    .border(3.dp, Palette.gold, RoundedCornerShape(20.dp))
+                    .clickable(src, null) { c.matchTapped() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("MATCH", fontFamily = ArcadeFont, fontSize = 22.sp, color = if (ready) Color(0xFF063B1B) else Color.White)
+                    if (c.picked.isNotEmpty()) Text(c.picked.joinToString("") { c.board[it].letter.uppercaseChar().toString() },
+                        fontSize = 11.sp, color = if (ready) Color(0xFF063B1B) else Color.White, fontWeight = Heavy, maxLines = 1)
+                }
             }
         }
         if (handHere) Text("👆", Modifier.offset(x = 20.dp, y = 22.dp), fontSize = 26.sp)
     }
     if (c.noMovesLeft) {
-        Spacer(Modifier.height(6.dp))
-        Text("Give up", Modifier.background(Color(0x66000000), RoundedCornerShape(12.dp)).clickable { c.giveUpNoMoves() }.padding(horizontal = 12.dp, vertical = 6.dp),
+        Spacer(Modifier.height(8.dp))
+        Text("No word? End level", Modifier.background(Color(0xCC1A1240), RoundedCornerShape(12.dp)).border(1.5.dp, Color.White, RoundedCornerShape(12.dp))
+            .clickable { c.giveUpNoMoves() }.padding(horizontal = 12.dp, vertical = 7.dp),
             color = Color.White, fontSize = 13.sp, fontWeight = Heavy)
     }
 }

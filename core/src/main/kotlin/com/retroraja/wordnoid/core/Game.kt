@@ -189,6 +189,10 @@ class Game private constructor(val level: Level, private val baseDict: Dictionar
         val pattern = String(CharArray(cells.size) { board[cells[it]].letter.lowercaseChar() })
         WordFinder.resolve(pattern, dict)?.let { return FoundWord(it.uppercase(), cells) }
         WordFinder.resolve(pattern.reversed(), dict)?.let { return FoundWord(it.uppercase(), cells.reversed()) }
+        MatchWords.dict?.let { big ->
+            WordFinder.resolve(pattern, big)?.let { return FoundWord(it.uppercase(), cells) }
+            WordFinder.resolve(pattern.reversed(), big)?.let { return FoundWord(it.uppercase(), cells.reversed()) }
+        }
         return null
     }
 
@@ -495,7 +499,7 @@ class Game private constructor(val level: Level, private val baseDict: Dictionar
     }
 
     /** True when no swap makes a word: the player should tap Shuffle (given free). */
-    val stuck: Boolean get() = s.status == GameStatus.PLAYING && !hasWordMove(board) && readyWords().isEmpty()
+    val stuck: Boolean get() = s.status == GameStatus.PLAYING && !outOfMoves && !hasWordMove(board) && readyWords().isEmpty()
 
     /** Out of moves but words are still on the board to MATCH: the player can match them, or give up. */
     val outOfMoves: Boolean get() = s.status == GameStatus.PLAYING && s.movesLeft <= 0 && s.freeMoves <= 0
@@ -509,8 +513,8 @@ class Game private constructor(val level: Level, private val baseDict: Dictionar
         var stuck = false
         val status = when {
             goalMet -> GameStatus.WON
-            // Out of moves: the level is lost once no word is left to MATCH (matching is free).
-            s.movesLeft <= 0 && s.freeMoves <= 0 && readyWords().isEmpty() -> GameStatus.LOST
+            // 1.5 last move rule: after the last swap the player gets one MATCH; the first word at 0 moves ends the level.
+            s.movesLeft <= 0 && s.freeMoves <= 0 && fx.words.isNotEmpty() -> GameStatus.LOST
             else -> GameStatus.PLAYING
         }
         s = s.copy(status = status)
@@ -519,7 +523,7 @@ class Game private constructor(val level: Level, private val baseDict: Dictionar
             leftoverCoins = minOf(s.movesLeft * LEFTOVER_MOVE_COINS, LEFTOVER_COINS_MAX)
             s = s.copy(score = s.score + leftover, coins = s.coins + leftoverCoins)
             undo = null
-        } else if (status == GameStatus.PLAYING && !hasWordMove(board) && readyWords().isEmpty()) {
+        } else if (status == GameStatus.PLAYING && !outOfMoves && !hasWordMove(board) && readyWords().isEmpty()) {
             // Never shuffled by itself (Update 1.1): the app gives a free Shuffle for the player to tap.
             stuck = true
         }

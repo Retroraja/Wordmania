@@ -141,6 +141,9 @@ fun currentDistrict(progress: Progress): Int =
     DISTRICTS.indexOfFirst { d -> !progress.districtOpen(d.world) || progress.tasksDone(d.world) < d.tasks.size }.let { if (it < 0) DISTRICTS.size - 1 else it }
         .coerceAtMost(((progress.unlocked - 1) / 10).coerceIn(0, DISTRICTS.size - 1))
 
+/** 1.5: the win screen's Build button opens the town with the Build popup already open (and the hand on Build). */
+object TownNav { var openBuild by mutableStateOf(false) }
+
 /** Arriving in town straight from Levels 1-3: the level's coins and bricks fly in, then Tiko asks for a build. */
 class TownArrival(val level: Int, val coins: Int, val bricks: Int) { var played = false }
 
@@ -227,6 +230,12 @@ fun TownScreen(
                 tasksOpen = true
                 // No explaining voice (Select + Match update): the text bubble shows it.
             } else showNext = true
+        }
+        LaunchedEffect(Unit) {
+            if (TownNav.openBuild) {
+                TownNav.openBuild = false
+                if (canBuildNow(progress, current)) { delay(350); guideBuild = true; tasksOpen = true }
+            }
         }
         val scroll = rememberScrollState()
         val density = LocalDensity.current

@@ -41,5 +41,7 @@ object Rewards {
         return pool[(LocalDate.now().toEpochDay() % pool.size).toInt()]
     }
 
-    fun price(b: Booster, unlockedLevel: Int): Int = if (b == boosterOfTheDay(unlockedLevel)) b.price / 2 else b.price
+    /** 1.5 (user): fixed prices only, no deals. */
+    @Suppress("UNUSED_PARAMETER")
+    fun price(b: Booster, unlockedLevel: Int): Int = b.price
 }
