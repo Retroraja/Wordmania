@@ -280,13 +280,14 @@ fun TownPicture(world: Int, fixed: Set<Int>, stage: TownStage, grey: Boolean, mo
 }
 
 /** Builds [spot] with [cost] bricks: slide + zoom to it, Tiko hops over, bricks fly, it rises, pops with dust and stars. */
-suspend fun TownStage.buildSpot(pics: TownPics.Pics?, spot: Int, cost: Int, line: String?, sounds: SoundFx) {
+/** [again]: the spot is already built (a second task on it, like painting the bakery): it stays up and gets bricks + sparkles. */
+suspend fun TownStage.buildSpot(pics: TownPics.Pics?, spot: Int, cost: Int, line: String?, sounds: SoundFx, again: Boolean = false) {
     val s = pics?.spots?.getOrNull(spot)
     if (s == null || s.image == null) { delay(600); sounds.play("fanfare"); return }
     coroutineScope {
         val zoomTo = 1.55f
         sounds.play("whoosh")
-        reveal.snapTo(0f); ghost.snapTo(0f); pop.snapTo(0f)
+        reveal.snapTo(if (again) 1f else 0f); ghost.snapTo(0f); pop.snapTo(0f)
         building = spot
         coroutineScope {
             launch { u.animateTo(s.cx, tween(1000, easing = FastOutSlowInEasing)) }
@@ -302,16 +303,18 @@ suspend fun TownStage.buildSpot(pics: TownPics.Pics?, spot: Int, cost: Int, line
         }
         say = line
         // Rubble is cleared with a puff of dust.
-        sounds.play("thunk")
-        burst(s.x + s.w / 2f, s.y + s.h * 0.95f, 10, 0, 0.05f)
-        burst(s.x + s.w / 2f, s.y + s.h * 0.9f, 6, 4, 0.08f)
-        ghost.animateTo(1f, tween(500))
-        reveal.snapTo(0.06f)
+        if (!again) {
+            sounds.play("thunk")
+            burst(s.x + s.w / 2f, s.y + s.h * 0.95f, 10, 0, 0.05f)
+            burst(s.x + s.w / 2f, s.y + s.h * 0.9f, 6, 4, 0.08f)
+            ghost.animateTo(1f, tween(500))
+            reveal.snapTo(0.06f)
+        }
         for (i in 1..cost.coerceAtLeast(1)) {
             // A brick arcs from Tiko into the building.
             val fromX = tikoX.value; val fromY = tikoY.value - 0.1f
             val toX = s.x + s.w * (0.3f + Random.nextFloat() * 0.4f)
-            val toY = s.y + s.h * (1f - reveal.value).coerceIn(0.1f, 0.95f)
+            val toY = if (again) s.y + s.h * (0.25f + Random.nextFloat() * 0.5f) else s.y + s.h * (1f - reveal.value).coerceIn(0.1f, 0.95f)
             val fly = Animatable(0f)
             fly.animateTo(1f, tween(380, easing = LinearEasing)) {
                 val k = value
@@ -321,7 +324,8 @@ suspend fun TownStage.buildSpot(pics: TownPics.Pics?, spot: Int, cost: Int, line
             sounds.play("thunk")
             burst(toX, toY, 5, 0, 0.03f)
             // Each floor rises with a little bounce.
-            reveal.animateTo(if (i == cost) 1f else 0.06f + 0.94f * i / cost, tween(480, easing = androidx.compose.animation.core.EaseOutBack))
+            if (again) { burst(toX, toY, 4, 1, 0.03f); delay(200) }
+            else reveal.animateTo(if (i == cost) 1f else 0.06f + 0.94f * i / cost, tween(480, easing = androidx.compose.animation.core.EaseOutBack))
         }
         ghost.animateTo(0f, tween(300))
         sounds.play("pop")

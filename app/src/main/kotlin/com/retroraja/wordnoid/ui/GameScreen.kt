@@ -127,7 +127,11 @@ fun GameScreen(
                     if (level.boss && Fx.ok) Spacer(Modifier.height(bossH))
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { BoardView(c, cell) }
                     Box(Modifier.height(stripH).clickable(remember { MutableInteractionSource() }, null) { c.dismissTutorial() }, contentAlignment = Alignment.Center) {
-                        TikoStrip(c.stripText, highlight = c.tutorial != null || c.message != null, alert = c.noMovesLeft && c.message == null && c.tutorial == null)
+                        val outNow = c.noMovesLeft && c.message == null && c.tutorial == null
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TikoStrip(c.stripText, Modifier.weight(1f), highlight = c.tutorial != null || c.message != null, alert = outNow)
+                            if (outNow) NoWordButton(c)
+                        }
                     }
                 }
                 // The panel always shows: the MATCH button lives there (Level 1 has no boosters yet).
@@ -395,9 +399,34 @@ private fun RightPanel(c: GameController, modifier: Modifier, covered: Boolean, 
 }
 
 /**
+ * 1.5.93: after the last move, a green 3D button next to the gold banner opens the "So close!" screen
+ * (watch an ad or pay coins for +5 moves, try again, or quit). The hint hand points at it until it has been used once.
+ */
+@Composable
+private fun NoWordButton(c: GameController) {
+    val src = remember { MutableInteractionSource() }
+    val pressed by src.collectIsPressedAsState()
+    var hand by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { if (!c.progress.seen("hand_noword")) { kotlinx.coroutines.delay(2500); hand = true } }
+    Box(Modifier.padding(start = 8.dp)) {
+        Box(Modifier.height(44.dp)) {
+            Box(Modifier.matchParentSize().offset(y = 4.dp).background(Color(0xFF156B31), RoundedCornerShape(16.dp)))
+            Box(
+                Modifier
+                    .offset(y = if (pressed) 3.dp else 0.dp)
+                    .background(Brush.verticalGradient(listOf(Color(0xFF3FD06B), Color(0xFF1F9E47))), RoundedCornerShape(16.dp))
+                    .border(2.5.dp, Palette.gold, RoundedCornerShape(16.dp))
+                    .clickable(src, null) { c.progress.markSeen("hand_noword"); hand = false; c.giveUpNoMoves() }
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
+            ) { Text("No word? +5 moves ▶", color = Color.White, fontSize = 15.sp, fontWeight = Heavy, maxLines = 1) }
+        }
+        if (hand) GlowHand(Modifier.align(Alignment.BottomEnd).offset(x = (-6).dp, y = 34.dp).size(40.dp, 47.dp))
+    }
+}
+
+/**
  * The big MATCH button (1.5): a real 3D button with a gap from the panel edges, a thick gold border and a shadow under it.
- * The land's own colour while waiting; bright green with a pulse at 3+ picked letters. After the last move,
- * "No word? End level" shows under it.
+ * The land's own colour while waiting; bright green with a pulse at 3+ picked letters.
  */
 @Composable
 private fun MatchButton(c: GameController) {
@@ -433,13 +462,7 @@ private fun MatchButton(c: GameController) {
                 }
             }
         }
-        if (handHere) Text("👆", Modifier.offset(x = 20.dp, y = 22.dp), fontSize = 26.sp)
-    }
-    if (c.noMovesLeft) {
-        Spacer(Modifier.height(8.dp))
-        Text("No word? End level", Modifier.background(Color(0xCC1A1240), RoundedCornerShape(12.dp)).border(1.5.dp, Color.White, RoundedCornerShape(12.dp))
-            .clickable { c.giveUpNoMoves() }.padding(horizontal = 12.dp, vertical = 7.dp),
-            color = Color.White, fontSize = 13.sp, fontWeight = Heavy)
+        if (handHere) GlowHand(Modifier.offset(x = 24.dp, y = 30.dp).size(42.dp, 49.dp))
     }
 }
 
@@ -535,8 +558,7 @@ fun BoosterButton(
             else Box(toolMod, contentAlignment = Alignment.Center) { Text(b.emoji, fontSize = (size.value * 0.5f).sp) }
         }
         if (handHere) {
-            val t by anim.animateFloat(0f, 1f, infiniteRepeatable(tween(550), RepeatMode.Reverse), label = "hand")
-            Text("👆", Modifier.align(Alignment.BottomCenter).offset(y = (22 + 8 * t).dp), fontSize = 30.sp)
+            GlowHand(Modifier.align(Alignment.BottomCenter).offset(x = 8.dp, y = 34.dp).size(44.dp, 51.dp))
         }
         // A 3D gold count badge (green when free, dark when you'd buy it).
         if (!tagBelow) BoosterBadge(badge, free, count, Modifier.align(Alignment.BottomEnd).offset(8.dp, 6.dp))
@@ -746,10 +768,29 @@ private fun BigWin(c: GameController, sounds: SoundFx, onDone: () -> Unit) {
         kotlinx.coroutines.delay(2200)
         onDone()
     }
-    val pop = remember { Animatable(0.2f) }
-    LaunchedEffect(Unit) { pop.animateTo(1f, spring(dampingRatio = 0.35f)) }
+    // 1.5.93: the letters are coloured tiles like the Wordnoid logo, popping in one by one.
+    val cols = listOf(0xFFE8457A, 0xFFF2861E, 0xFFC3D63A, 0xFF22AEB0, 0xFF2A8FE0, 0xFF8E3BC4, 0xFFFF6FA8, 0xFFE2492F)
+    val pops = remember { List(8) { Animatable(0f) } }
+    LaunchedEffect(Unit) { pops.forEachIndexed { i, a -> launch { kotlinx.coroutines.delay(70L * i); a.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = 380f)) } } }
     Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) {}, contentAlignment = Alignment.Center) {
-        ArcadeText("WORDNOID!", 72.sp, Palette.gold, modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value })
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            "WORDNOID".forEachIndexed { i, ch ->
+                Box(
+                    Modifier
+                        .graphicsLayer { val k = pops[i].value; scaleX = k; scaleY = k; rotationZ = if (i % 2 == 0) -5f else 4f; translationY = (if (i % 2 == 0) -6f else 6f) * density }
+                        .size(66.dp, 74.dp)
+                        .background(Color(0x55000000), RoundedCornerShape(14.dp)),
+                ) {
+                    Box(
+                        Modifier.fillMaxWidth().height(70.dp)
+                            .background(Brush.verticalGradient(listOf(Color(cols[i]).copy(alpha = 1f).let { androidx.compose.ui.graphics.lerp(it, Color.White, 0.18f) }, Color(cols[i]))), RoundedCornerShape(14.dp))
+                            .border(3.dp, Color.White, RoundedCornerShape(14.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(ch.toString(), fontFamily = ArcadeFont, fontSize = 44.sp, color = Color.White) }
+                }
+            }
+            Text("!", Modifier.graphicsLayer { val k = pops[7].value; scaleX = k; scaleY = k }, fontFamily = ArcadeFont, fontSize = 60.sp, color = Palette.gold)
+        }
     }
 }
 

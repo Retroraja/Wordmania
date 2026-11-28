@@ -394,7 +394,7 @@ fun TownScreen(
                 if (progress.tasksDone(DISTRICTS[d].world) >= DISTRICTS[d].tasks.size && !progress.seen(Story.seenKey(d, "complete")))
                     townScope.launch { delay(1600); onLandComplete(d) }
             }
-            if (use3d) FixScenePics(DISTRICTS[d], i, sounds, stage, last = progress.tasksDone(DISTRICTS[d].world) >= DISTRICTS[d].tasks.size, onDone = { rev++; done() })
+            if (use3d) FixScenePics(DISTRICTS[d], i, sounds, stage, again = DISTRICTS[d].tasks.withIndex().any { (j, o) -> j != i && o.spot == DISTRICTS[d].tasks[i].spot && progress.taskDone(DISTRICTS[d].world, j) }, last = progress.tasksDone(DISTRICTS[d].world) >= DISTRICTS[d].tasks.size, onDone = { rev++; done() })
             else FixScene(DISTRICTS[d], i, sounds, onDone = done)
         }
         // After the guided build: one big button on to the next level.
@@ -605,7 +605,7 @@ private fun TasksDialog(d: District, progress: Progress, sounds: SoundFx, guide:
                                     onDo(i)
                                 }
                             }
-                            if (i == handTask) Text("👆", Modifier.align(Alignment.BottomCenter).offset(y = (26 + 8 * tap).dp), fontSize = 28.sp)
+                            if (i == handTask) GlowHand(Modifier.align(Alignment.BottomCenter).offset(x = 8.dp, y = 36.dp).size(40.dp, 47.dp))
                         }
                     }
                 }
@@ -689,13 +689,13 @@ private fun FixScene3D(d: District, task: Int, sounds: SoundFx, last: Boolean, o
 
 /** Pictures: the view slides and zooms to the spot, Tiko hops over, bricks fly in, it rises and pops. Then the reward card. */
 @Composable
-private fun FixScenePics(d: District, task: Int, sounds: SoundFx, stage: TownStage, last: Boolean, onDone: () -> Unit) {
+private fun FixScenePics(d: District, task: Int, sounds: SoundFx, stage: TownStage, again: Boolean, last: Boolean, onDone: () -> Unit) {
     val t = d.tasks[task]
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var step by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
         val pics = TownPics.load(ctx, d.world)
-        stage.buildSpot(pics, t.spot, t.cost, t.story.removePrefix("Tiko: ").trim('"'), sounds)
+        stage.buildSpot(pics, t.spot, t.cost, t.story.removePrefix("Tiko: ").trim('"'), sounds, again)
         if (last) {
             // Every task done: the big building opens.
             stage.banner = "ALL TASKS DONE!"

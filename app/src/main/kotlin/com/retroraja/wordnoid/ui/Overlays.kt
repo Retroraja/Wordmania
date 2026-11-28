@@ -427,12 +427,18 @@ private fun MysteryCards3D(cards: List<Booster>, sounds: SoundFx, onPicked: (Boo
 
 /** A "Watch a video" button for one of the rewarded ad spots. Hidden when the spot is used up for today. */
 @Composable
-fun WatchButton(text: String, spot: Ads.Spot, activity: Activity, onReward: () -> Unit) {
+fun WatchButton(text: String, spot: Ads.Spot, activity: Activity, progress: com.retroraja.wordnoid.data.Progress? = null, handKey: String? = null, onReward: () -> Unit) {
     if (!Ads.spotAvailable(spot)) return
     var note by remember { mutableStateOf<String?>(null) }
+    // 1.5.93: the hint hand points here until the player has used this button once.
+    var hand by remember { mutableStateOf(handKey != null && progress != null && !progress.seen(handKey)) }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        ArcadeButton("📺 Watch ad → $text", color = Color(0xFFE0457B), textSize = 15.sp) {
-            Ads.showRewarded(activity, spot, onReward = { note = null; onReward() }, onFail = { note = it })
+        Box {
+            ArcadeButton("📺 Watch ad → $text", color = Color(0xFFE0457B), textSize = 15.sp) {
+                if (handKey != null) { progress?.markSeen(handKey); hand = false }
+                Ads.showRewarded(activity, spot, onReward = { note = null; onReward() }, onFail = { note = it })
+            }
+            if (hand) GlowHand(Modifier.align(Alignment.BottomEnd).offset(x = (-10).dp, y = 34.dp).size(40.dp, 47.dp))
         }
         note?.let { Text(it, color = Palette.cream, fontSize = 11.sp) }
     }
@@ -561,7 +567,7 @@ fun LoseDialog(c: GameController, activity: Activity, onRetry: () -> Unit, onMap
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     // The free video comes first: it is the easy way on.
-                    WatchButton("+5 moves FREE", Ads.Spot.CONTINUE, activity) { c.continueForAd() }
+                    WatchButton("+5 moves FREE", Ads.Spot.CONTINUE, activity, c.progress, "hand_adcontinue") { c.continueForAd() }
                     ArcadeButton(
                         "+$moves moves 🪙${Progress.CONTINUE_PRICE}",
                         enabled = c.progress.coins >= Progress.CONTINUE_PRICE, textSize = 16.sp,
