@@ -558,5 +558,22 @@ object GeneratedLevels {
             giftRate = 0.04,
             cratePrizes = listOf(Prize(PrizeKind.BOOSTER, 1), Prize(PrizeKind.MOVES, 1), Prize(PrizeKind.BOOSTER, 1)),
         ),
+        Level(
+            number = 61, cols = 8, rows = 5, moves = 13,
+            targets = listOf(Objective.Frozen(3), Objective.Chains(3)),
+            start = listOf("AGFHBLTP", "HTAWYURU", "OHIWDEEU", "FRTETIAP", "AHGRBHAI"),
+            marks = listOf("c...f...", "........", "......cc", "f...f...", "........"),
+            seed = 6100109L,
+            bonusWord = "LAMP",
+            giftRate = 0.04,
+        ),
+        Level(
+            number = 62, cols = 8, rows = 5, moves = 8,
+            targets = listOf(Objective.Snow(4), Objective.Letter('O', 5)),
+            start = listOf("HSROSUTO", "C&R&NS&N", "IENUON&O", "ENAHLREE", "GRDNSIIF"),
+            seed = 6200005L,
+            bonusWord = "ROSE",
+            giftRate = 0.04,
+        ),
     )
 }

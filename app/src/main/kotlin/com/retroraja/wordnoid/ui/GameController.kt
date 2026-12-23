@@ -1184,13 +1184,6 @@ class GameController(
         bigWin = true
     }
 
-    /** Watched a video on the win screen: double the win coins. */
-    fun doubleWinCoins() {
-        progress.addCoins(winCoins)
-        coinsThisLevel += winCoins
-        sounds.play("cash")
-        winCoins *= 2
-    }
 
     private suspend fun lose() {
         com.retroraja.wordnoid.data.Analytics.levelLose(level.number, progress.fails(level.number))

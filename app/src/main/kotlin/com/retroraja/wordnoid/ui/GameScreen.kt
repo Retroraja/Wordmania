@@ -638,6 +638,8 @@ fun featureEmoji(f: Feature): String = when (f) {
     Feature.CHAINS -> "⛓️"
     Feature.BOSS -> "💥"
     Feature.RESCUE -> "💖"
+    Feature.FROZEN -> "❄️"
+    Feature.SNOW -> "⛄"
     Feature.BALLOONS -> "🎈"
     Feature.TREASURE -> "💎"
 }
