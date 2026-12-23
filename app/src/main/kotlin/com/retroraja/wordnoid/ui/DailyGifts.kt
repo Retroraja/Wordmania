@@ -48,7 +48,7 @@ fun DailyGiftsScreen(progress: Progress, sounds: SoundFx, onBack: () -> Unit) {
         }
         youGot?.let { r -> YouGotCard(r, progress.dailyShownDay) { youGot = null; sounds.play("pop") } }
     }
-    if (Fx.ok) Box(Modifier.fillMaxSize(), content = content) else LivingBackground(progress.unlocked.coerceAtMost(50), content = content)
+    if (Fx.ok) Box(Modifier.fillMaxSize(), content = content) else LivingBackground(progress.unlocked.coerceAtMost(com.retroraja.wordnoid.core.Levels.all.size), content = content)
 }
 
 @Composable

@@ -89,7 +89,11 @@ const THEMES=[
  {key:'galaxy',sky:['#03010f','#120838','#3a1d78'],fog:'#140a36',ground:'#1f1745',hills:['#191238','#1f1745','#140e2e'],light:{sun:[0xe6ecff,.95],hemi:[0xb9a6ff,0x2a1d55,.6],rim:[0xff6fd8,.7]},
   pave:'metal',curb:['#ff4fd8','#3fe8ff'],road:['#231d45','neon','#3fe8ff'],ghost:'#ff8fe8',night:true,
   shops:['building-small-a','building-small-c','building-small-d','building-small-b'],tint:[{h:285,s:1.1,l:-.05},{h:190,s:1.1,l:-.04},{h:320,s:1.1,l:-.04},{h:250,s:1,l:-.04}],
-  lamp:{pole:'#8f9bc2',glow:'#7fe3ff',head:'planet',metal:.6,ring:'#ff9ec7'},clouds:null}];
+  lamp:{pole:'#8f9bc2',glow:'#7fe3ff',head:'planet',metal:.6,ring:'#ff9ec7'},clouds:null},
+ {key:'snow',sky:['#5fa8f0','#b9dcff','#eef7ff'],fog:'#e6f2ff',ground:'#f4f8ff',hills:['#ffffff','#eef5ff','#e2ecfa'],light:{sun:[0xfff4e6,1],hemi:[0xf2f8ff,0x8fa6d8,.66],rim:[0xa6d4ff,.5]},
+  pave:['#e9eef8','#c9d3e6'],curb:['#d8463c','#ffffff'],road:['#8d99b3','#ffffff','#eef4ff'],ghost:'#9fdcff',
+  shops:['building-small-b','building-small-d','building-small-a','building-small-c'],tint:[{h:25,s:.7,l:-.04},{h:12,s:.8,l:-.03},null,{h:205,s:.7,l:.02}],
+  lamp:{pole:'#3a4a6a',glow:'#ffd98a',head:'lantern'},clouds:'#ffffff'}];
 
 /* Shop dressing per area (part of the building, so it is greyed and rebuilt with it). b = the building's box. */
 function dress(th,g,b,i,lin){const cx=(b.min.x+b.max.x)/2,top=b.max.y,fz=b.max.z,w=b.max.x-b.min.x,d=b.max.z-b.min.z,cz=(b.min.z+b.max.z)/2;const cols=['#e5333d','#2a8fe0','#ffc93c','#39b86a'];
@@ -103,6 +107,26 @@ function dress(th,g,b,i,lin){const cx=(b.min.x+b.max.x)/2,top=b.max.y,fz=b.max.z
       const dm=mesh(new THREE.SphereGeometry(.45,18,10,0,Math.PI*2,0,Math.PI/2.6),new THREE.MeshStandardMaterial({color:'#e8ecf5',roughness:.3,metalness:.5,side:THREE.DoubleSide}),0,.7,0,dish);dm.rotation.x=Math.PI*.75;
       const ant=mesh(new THREE.CylinderGeometry(.025,.025,1.2,6),M('#c9d2e0',.3,.6),b.min.x+.5,top+.6,cz,g);const tip=mesh(new THREE.SphereGeometry(.09,10,8),glowMat('#ff3c6e'),b.min.x+.5,top+1.22,cz,g);tip.userData.blink=1;
       const neon=glowMat(['#3fe8ff','#ff4fd8','#ffe066','#7fff9a'][i]);mesh(new THREE.BoxGeometry(w+.08,.08,.08),neon,cx,top-.05,fz+.02,g);g.userData.neon=neon}}
+
+/* Frozen Peaks: snow on every roof, icicles on the front edge, and a sign of the shop's trade. */
+function snowDress(th,g,b,i,lin){if(th.key!=='snow')return;let top=b.max.y;const cx=(b.min.x+b.max.x)/2,fz=b.max.z,w=b.max.x-b.min.x,d=b.max.z-b.min.z,cz=(b.min.z+b.max.z)/2;const snowM=M('#ffffff',.85),ice=new THREE.MeshStandardMaterial({color:'#bfe6ff',roughness:.15,transparent:true,opacity:.9});
+  if(i===2)return;/* the model's top can be an antenna: find the real roof by looking straight down at a few points */
+  {g.updateMatrixWorld(true);const rc=new THREE.Raycaster(),hs=[];for(const fx of[.25,.5,.75])for(const fzz of[.3,.5,.7]){rc.set(new THREE.Vector3(b.min.x+w*fx,top+5,b.min.z+d*fzz),new THREE.Vector3(0,-1,0));const h=rc.intersectObject(g,true)[0];if(h)hs.push(h.point.y)}
+    hs.sort((a,b)=>a-b);if(hs.length)top=hs[hs.length>>1]}
+  const cap=mesh(new THREE.BoxGeometry(w+.25,.22,d+.25),snowM,cx,top+.08,cz,g);for(let k=0;k<5;k++)mesh(new THREE.SphereGeometry(.28,10,8),snowM,b.min.x+.3+k*(w-.6)/4,top+.16,fz+.05,g).scale.y=.6;
+  for(let k=0;k<7;k++){const ic=mesh(new THREE.ConeGeometry(.06,.25+((k*5)%3)*.12,6),ice,b.min.x+.25+k*(w-.5)/6,top-.2,fz+.12,g);ic.rotation.x=Math.PI}
+  if(i===0){for(const s of[-1,1]){const sk=mesh(new THREE.BoxGeometry(.12,1.9,.04),M(s<0?'#e53b3b':'#2a6fe0',.4),cx+.95+s*.18,1.1,fz+.06,g);sk.rotation.z=s*.35}
+    const ch=mesh(new THREE.BoxGeometry(.45,1.1,.45),M('#8a8f9c',.8),b.max.x-.5,top+.5,cz-.2,g);mesh(new THREE.BoxGeometry(.55,.15,.55),snowM,b.max.x-.5,top+1.1,cz-.2,g);g.userData.smoke=ch}
+  if(i===1){const mug=grp(cx,top+.25,cz,g);mesh(new THREE.CylinderGeometry(.5,.42,.85,20),M('#ffffff',.4),0,.42,0,mug);mesh(new THREE.CylinderGeometry(.44,.44,.06,20),M('#6b3a1e',.5),0,.82,0,mug);
+    mesh(new THREE.TorusGeometry(.24,.07,8,16),M('#ffffff',.4),.52,.42,0,mug);mesh(new THREE.SphereGeometry(.12,10,8),M('#ffe3f1',.6),-.1,.9,.05,mug);mesh(new THREE.SphereGeometry(.1,10,8),M('#ffffff',.6),.12,.88,-.06,mug)}
+  if(i===3){const fl=grp(cx,top+.3,cz,g);const fm=M('#2a8fe0',.35);for(let k=0;k<3;k++){const a=mesh(new THREE.BoxGeometry(1.3,.1,.1),fm,0,.75,0,fl);a.rotation.z=k*Math.PI/3}mesh(new THREE.CylinderGeometry(.04,.04,.75,6),M('#3a4a6a',.5),0,.35,0,fl);
+    const pond=mesh(new THREE.CylinderGeometry(1,1,.04,24),ice,cx,H0-.004+.03,fz+.7,g);pond.scale.z=.45}}
+function iglooObj(lin){const g=new THREE.Group();const blk=new THREE.MeshStandardMaterial({map:tex(lin,256,128,(x,w,h)=>{x.fillStyle='#f7fbff';x.fillRect(0,0,w,h);x.strokeStyle='#b9cde6';x.lineWidth=3;for(let r=0;r<8;r++){x.beginPath();x.moveTo(0,r*16);x.lineTo(w,r*16);x.stroke();for(let c=0;c<12;c++){const xx=c*22+(r%2)*11;x.beginPath();x.moveTo(xx,r*16);x.lineTo(xx,r*16+16);x.stroke()}}}),roughness:.6});
+  const dome=mesh(new THREE.SphereGeometry(2.1,32,16,0,Math.PI*2,0,Math.PI/2),blk,0,.004,-.3,g);dome.scale.y=.95;
+  const tun=mesh(new THREE.CylinderGeometry(.85,.85,1.5,20),blk,0,0,1.75,g);tun.rotation.x=Math.PI/2;
+  mesh(new THREE.CircleGeometry(.62,20,0,Math.PI),M('#25304d',.6),0,.02,2.51,g);const win=glowMat('#ffd98a');for(const x of[-1.25,1.25])mesh(new THREE.CircleGeometry(.28,16),win,x,1.05,1.48-.3,g).rotation.y=x<0?-.55:.55;
+  mesh(new THREE.CylinderGeometry(.03,.03,1.4,6),M('#3a4a6a',.5),.9,2.55,-.3,g);mesh(new THREE.PlaneGeometry(.6,.36),new THREE.MeshStandardMaterial({color:'#e53b3b',side:THREE.DoubleSide}),1.2,3.05,-.3,g);
+  g.userData.win=win;return g}
 
 /* The four decorations: spot 4 (plaza centre), 5 (between the shops, a pair), 6 (street lamps), 7 (east end). Each returns {objs, glows, tick}. */
 function deco(th,k,lin){const glows=[];let tick=null,objs=[],wideShot=false;const T_=th.key;
@@ -175,6 +199,22 @@ function deco(th,k,lin){const glows=[];let tick=null,objs=[],wideShot=false;cons
       const dome=mesh(new THREE.SphereGeometry(1.36,24,14,0,Math.PI*2,0,Math.PI/2),M('#c9d2e0',.25,.7),0,1.8,0,g);mesh(new THREE.BoxGeometry(.5,1.2,.1),M('#1b1640',.4),0,2.45,1.08,g).rotation.x=-.5;
       const tube=grp(0,2.4,.3,g);mesh(new THREE.CylinderGeometry(.22,.3,2.6,16),M('#ffffff',.3,.4),0,1.2,0,tube);mesh(new THREE.CylinderGeometry(.33,.33,.2,16),M('#ff4fd8',.3,.4),0,2.45,0,tube);tube.rotation.x=.8;
       mesh(new THREE.BoxGeometry(.6,.9,.05),M('#3a3168',.5),0,.45,1.38,g);objs=[g];tick=(dt,t,on)=>{if(on)tube.rotation.y=Math.sin(t*.4)*.4}}}
+  if(T_==='snow'){const snowM=M('#ffffff',.8);
+    if(k===4){const g=grp(0,H0,-2.7);mesh(new THREE.CylinderGeometry(1.9,2,.25,28),M('#dfe9f8',.7),0,.12,0,g);mesh(new THREE.SphereGeometry(1,24,16),snowM,0,1.05,0,g);mesh(new THREE.SphereGeometry(.75,24,16),snowM,0,2.25,0,g);
+      const hd=grp(0,3.15,0,g);mesh(new THREE.SphereGeometry(.55,24,16),snowM,0,0,0,hd);for(const x of[-.2,.2])mesh(new THREE.SphereGeometry(.07,8,6),M('#1b1f2e',.4),x,.12,.5,hd);
+      const nose=mesh(new THREE.ConeGeometry(.08,.5,10),M('#ff8a2a',.5),0,0,.7,hd);nose.rotation.x=Math.PI/2;for(let i=0;i<5;i++)mesh(new THREE.SphereGeometry(.045,6,6),M('#1b1f2e',.4),(i-2)*.1,-.22+Math.abs(i-2)*.04,.5,hd);
+      const hat=grp(0,.45,0,hd);mesh(new THREE.CylinderGeometry(.55,.55,.06,20),M('#1b1f2e',.4),0,0,0,hat);mesh(new THREE.CylinderGeometry(.36,.38,.6,20),M('#1b1f2e',.4),0,.32,0,hat);mesh(new THREE.CylinderGeometry(.385,.385,.12,20),M('#e53b3b',.5),0,.1,0,hat);
+      mesh(new THREE.TorusGeometry(.62,.13,8,20),M('#e53b3b',.5),0,2.85,0,g).rotation.x=Math.PI/2;const tail=mesh(new THREE.BoxGeometry(.24,.7,.08),M('#e53b3b',.5),.35,2.5,.6,g);tail.rotation.z=.2;
+      for(const s of[-1,1]){const arm=mesh(new THREE.CylinderGeometry(.04,.05,1.3,6),M('#6b4226',.8),s*1.15,2.4,0,g);arm.rotation.z=s*-1}
+      for(let i=0;i<3;i++)mesh(new THREE.SphereGeometry(.09,8,6),M('#1b1f2e',.4),0,1.95-i*.45+.3,.72+(i===2?.18:0),g);objs=[g];tick=(dt,t,on)=>{hd.rotation.z=on?Math.sin(t*1.6)*.08:0;hat.rotation.z=on?Math.sin(t*2.1)*.1:0}}
+    if(k===5){for(const x of[-9,9]){const g=grp(x,H0,-3);mesh(new THREE.CylinderGeometry(1,1.05,.25,20),M('#dfe9f8',.7),0,.12,0,g);
+        [[-.45,0,1],[.5,.2,.8],[0,-.5,1.15]].forEach(([px,pz,sc])=>{const tr=grp(px,0,pz,g);mesh(new THREE.CylinderGeometry(.1,.13,.6,8),M('#6b4226',.8),0,.3,0,tr);
+          for(let j=0;j<3;j++){mesh(new THREE.ConeGeometry((.75-j*.18)*sc,.9*sc,14),M('#2e7d4f',.8),0,(.75+j*.55)*sc,0,tr);mesh(new THREE.ConeGeometry((.55-j*.14)*sc,.35*sc,14),snowM,0,(1.05+j*.55)*sc,0,tr)}});objs.push(g)}}
+    if(k===7){const g=grp(EXTRA_X,H0,-3.4);const hill=mesh(new THREE.SphereGeometry(2.4,28,14,0,Math.PI*2,0,Math.PI/2),snowM,0,0,-.4,g);hill.scale.set(1,.85,.9);
+      const flag=grp(0,2,-.4,g);mesh(new THREE.CylinderGeometry(.04,.04,1.3,6),M('#3a4a6a',.5),0,.65,0,flag);const fl=mesh(new THREE.PlaneGeometry(.55,.32),new THREE.MeshStandardMaterial({color:'#e53b3b',side:THREE.DoubleSide}),.28,1.15,0,flag);
+      const sled=grp(.9,.95,1.25,g);sled.rotation.set(-.55,.2,0);mesh(new THREE.BoxGeometry(1.1,.1,.5),M('#e53b3b',.5),0,.22,0,sled);for(const z of[-.2,.2]){mesh(new THREE.BoxGeometry(1.2,.05,.05),M('#c9a227',.3,.5),0,.02,z,sled);mesh(new THREE.TorusGeometry(.12,.025,6,12,Math.PI),M('#c9a227',.3,.5),.6,.13,z,sled).rotation.z=-Math.PI/2}
+      for(const z of[-.2,.2])for(const x of[-.35,.35])mesh(new THREE.BoxGeometry(.05,.18,.05),M('#c9a227',.3,.5),x,.1,z,sled);
+      const tr=mesh(new THREE.BoxGeometry(.5,.03,3.2),M('#dfe9f8',.6),-.6,.03,1.4,g);tr.rotation.y=.3;objs=[g];tick=(dt,t,on)=>{fl.rotation.y=on?Math.sin(t*4)*.35:0}}}
   return{objs,glows,tick,wideShot}}
 
 /* The big building of each area, centred at (0, BIG_Z). */
@@ -209,6 +249,15 @@ function bigObj(th,lin){const T_=th.key;const g=grp(0,0,BIG_Z);const glows=[];le
     const panel=new THREE.MeshStandardMaterial({map:tex(lin,64,64,(x,w,h)=>{x.fillStyle='#1f4fd0';x.fillRect(0,0,w,h);x.strokeStyle='#9fd0ff';x.lineWidth=2;for(let i=0;i<=4;i++){x.beginPath();x.moveTo(i*16,0);x.lineTo(i*16,h);x.stroke();x.beginPath();x.moveTo(0,i*16);x.lineTo(w,i*16);x.stroke()}}),roughness:.3,metalness:.4});
     for(const s of[-1,1])mesh(new THREE.BoxGeometry(2.2,.06,1.2),panel,s*4.3,4,0,g);mesh(new THREE.CylinderGeometry(.04,.04,1.6,6),met,0,7.4,0,g);const tip=glowMat('#ff3c6e');mesh(new THREE.SphereGeometry(.13,10,8),tip,0,8.2,0,g);
     mesh(new THREE.BoxGeometry(.9,1.2,.1),M('#3a3168',.5),0,3.2,1.4,g);tick=(dt,t,on)=>{ringG.rotation.y=on?t*.4:0;tip.emissiveIntensity=on?(Math.sin(t*5)>0?1:.1):0}}
+  if(T_==='snow'){const iceW=new THREE.MeshStandardMaterial({map:tex(lin,128,128,(x,w,h)=>{x.fillStyle='#d9efff';x.fillRect(0,0,w,h);x.strokeStyle='#a9d2f2';x.lineWidth=2;for(let r=0;r<8;r++){x.beginPath();x.moveTo(0,r*16);x.lineTo(w,r*16);x.stroke();for(let c=0;c<4;c++){const xx=c*32+(r%2)*16;x.beginPath();x.moveTo(xx,r*16);x.lineTo(xx,r*16+16);x.stroke()}}}),roughness:.25,metalness:.05});
+    const roof=M('#3b6fc4',.35),snowM=M('#ffffff',.8);mesh(new THREE.BoxGeometry(4.4,3.4,2.6),iceW,0,1.7,0,g);for(let i=0;i<6;i++)mesh(new THREE.BoxGeometry(.45,.45,.45),iceW,-1.95+i*.78,3.62,1.08,g);
+    for(const[x,z]of[[-2.3,-1.1],[2.3,-1.1],[-2.3,1.1],[2.3,1.1]]){mesh(new THREE.CylinderGeometry(.62,.68,4.6,18),iceW,x,2.3,z,g);mesh(new THREE.ConeGeometry(.82,1.7,18),roof,x,5.45,z,g);mesh(new THREE.ConeGeometry(.5,.55,18),snowM,x,5.1+.04,z,g).scale.y=.6}
+    mesh(new THREE.CylinderGeometry(1,1.05,6.6,22),iceW,0,3.3,-.5,g);mesh(new THREE.ConeGeometry(1.25,2.4,22),roof,0,7.8,-.5,g);mesh(new THREE.CylinderGeometry(.03,.03,1.1,6),M('#c9a227',.3,.6),0,9.5,-.5,g);
+    const fl=mesh(new THREE.PlaneGeometry(.75,.42),new THREE.MeshStandardMaterial({color:'#e53b3b',side:THREE.DoubleSide}),.38,9.85,-.5,g);
+    const win=glowMat('#ffe3a0');for(const x of[-1.1,1.1])mesh(new THREE.BoxGeometry(.55,.8,.06),win,x,2.3,1.33,g);mesh(new THREE.CylinderGeometry(.32,.32,.06,16),win,0,5.6,.52,g).rotation.x=Math.PI/2;glows.push(win);
+    const gate=mesh(new THREE.BoxGeometry(1.1,1.6,.08),M('#25304d',.5),0,.8,1.33,g);const ice=new THREE.MeshStandardMaterial({color:'#bfe6ff',roughness:.15,transparent:true,opacity:.9});
+    for(let k=0;k<9;k++){const ic=mesh(new THREE.ConeGeometry(.07,.3+(k%3)*.15,6),ice,-2+k*.5,3.25,1.36,g);ic.rotation.x=Math.PI}
+    tick=(dt,t,on)=>{fl.rotation.y=Math.sin(t*4)*.4}}
   return{g,glows,tick}}
 
 /* ---------------------------------------------------------------- street, ground and sky */
@@ -269,6 +318,14 @@ function backdrop(sc,th,lin,o={}){const out={clouds:[],sway:[],tick:null};const 
     for(let i=0;i<10;i++){const c=mesh(new THREE.TorusGeometry(1+rng()*1.5,.25,8,24),M('#2e2358',.9),X0+rnd(40),.05,-14-rng()*20,sc);c.rotation.x=Math.PI/2;c.scale.z=.4}
     [[-18,20,-60,'#ff9ec7',5,1],[22,26,-70,'#7fe3ff',3,0],[4,30,-80,'#ffe066',2,1]].forEach(([x,y,z,c,r,ring])=>{const p=mesh(new THREE.SphereGeometry(r,32,24),new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.25,roughness:.6,fog:false}),X0+x,y,z,sc);
       if(ring){const rg=mesh(new THREE.TorusGeometry(r*1.6,r*.1,8,48),new THREE.MeshStandardMaterial({color:'#fff3c4',emissive:'#fff3c4',emissiveIntensity:.3,fog:false}),0,0,0,p);rg.rotation.x=1.25}})}
+  if(T_==='snow'){const rock=M('#8d9ab3',.9),cap=M('#ffffff',.85);[[-40,-62,14,22],[-14,-72,18,30],[14,-66,15,25],[42,-70,17,28],[70,-60,13,20],[-68,-64,14,22]].forEach(([x,z,r,h])=>{const p=mesh(new THREE.ConeGeometry(r,h,7),rock,X0+x,h/2-1,z,sc);p.castShadow=false;const c=mesh(new THREE.ConeGeometry(r*.42,h*.42,7),cap,X0+x,h-1-h*.21+.05,z,sc);c.castShadow=false});
+    const pine=(x,z,sz)=>{const tr=grp(x,0,z,sc);mesh(new THREE.CylinderGeometry(.12,.16,.7,6),M('#6b4226',.8),0,.35,0,tr);for(let j=0;j<3;j++){mesh(new THREE.ConeGeometry((.95-j*.22)*sz,1.1*sz,10),M('#2e7d4f',.8),0,(.9+j*.65)*sz,0,tr);mesh(new THREE.ConeGeometry((.68-j*.17)*sz,.42*sz,10),M('#ffffff',.8),0,(1.25+j*.65)*sz,0,tr)}};
+    for(let x=-34;x<=34;x+=2.6)if(rng()<.8)pine(X0+x+rnd(.8),(Math.abs(x)<7?-12:-8)-rng()*4,1+rng()*.6);
+    for(let x=-33;x<=33;x+=4){if(Math.abs(x)<24)continue;pine(X0+x,12.5+rng(),1.1)}
+    const rink=new THREE.Mesh(new THREE.PlaneGeometry(5.6,3.9),new THREE.MeshStandardMaterial({color:'#cbeaff',roughness:.1,metalness:.1}));rink.rotation.x=-Math.PI/2;rink.position.set(X0,H0+.012,-2.7);if(o.plaza!==false)sc.add(rink);
+    if(!o.noSnow){const N=self.LITE_ON?180:420,pos=new Float32Array(N*3);for(let i=0;i<N;i++){pos[i*3]=X0+rnd(40);pos[i*3+1]=rng()*16;pos[i*3+2]=-14+rng()*30}
+      const gm=new THREE.BufferGeometry();gm.setAttribute('position',new THREE.BufferAttribute(pos,3));const fl=new THREE.Points(gm,new THREE.PointsMaterial({color:'#ffffff',size:.14,transparent:true,opacity:.9,depthWrite:false}));sc.add(fl);out.snow=fl;
+      out.tick=(dt,t)=>{for(let i=0;i<N;i++){let y=pos[i*3+1]-dt*(.9+(i%5)*.15);if(y<0)y+=16;pos[i*3+1]=y;pos[i*3]+=Math.sin(t+i)*dt*.2}gm.attributes.position.needsUpdate=true}}}
   if(th.clouds&&!o.noClouds)for(let i=0;i<9;i++){const g=grp(X0-60+i*15,13+rng()*5,-38-rng()*8,sc);for(let k=0;k<5;k++)mesh(new THREE.SphereGeometry(1.2+rng(),16,12),M(th.clouds,1),k*1.5-3,rng()*.7,rnd(1),g).castShadow=false;out.clouds.push(g)}
   return out}
 
@@ -277,12 +334,12 @@ function signTexture(text,col,broken,lin){return tex(lin,512,128,(x,w,h)=>{x.fil
   x.font=`${text.length>8?(text.length>11?44:54):72}px "Lilita One",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillStyle=broken?'#6b6f7a':col;
   if(!broken){x.fillText(text,w/2,h/2+5);return}const cw=x.measureText(text).width/text.length;const sx=w/2-cw*text.length/2+cw/2;
   [...text].forEach((ch,i)=>{x.save();x.translate(sx+i*cw,h/2+5+(i%2?8:-7));x.rotate((i%3-1)*.25);x.fillText(ch,0,0);x.restore()})})}
-const SIGN_COLS=[['#e2347f','#2e9b5f','#7b4dff','#ff7a1a'],['#1f6fd0','#0f8a8a','#e0602a','#b07a00'],['#e0602a','#2e8b3a','#c28a00','#9a5a2a'],['#e8457a','#4757c9','#7b4dff','#d99a00'],['#c23bd8','#1f9bd0','#e8457a','#5a4ad8']];
+const SIGN_COLS=[['#e2347f','#2e9b5f','#7b4dff','#ff7a1a'],['#1f6fd0','#0f8a8a','#e0602a','#b07a00'],['#e0602a','#2e8b3a','#c28a00','#9a5a2a'],['#e8457a','#4757c9','#7b4dff','#d99a00'],['#c23bd8','#1f9bd0','#e8457a','#5a4ad8'],['#b8452a','#8a4a1e','#1f6fd0','#2a8fe0']];
 
 /** One shop (Kenney building + the area's dressing), standing on (0,0,0), front facing +z. */
-function shopObj(w,i,lin){const th=THEMES[w];const g=new THREE.Group();const m=kenney(th.shops[i],lin);const sp=th.tint[i];
+function shopObj(w,i,lin){const th=THEMES[w];if(th.key==='snow'&&i===2)return iglooObj(lin);const g=new THREE.Group();const m=kenney(th.shops[i],lin);const sp=th.tint[i];
   if(sp||lin){const t=paletteTex(sp,lin);m.traverse(o=>{if(o.isMesh&&o.material.map)o.material.map=t})}
-  m.position.y=.004;g.add(m);const b=bbox(g);dress(th,g,b,i,lin);return g}
+  m.position.y=.004;g.add(m);const b=bbox(g);dress(th,g,b,i,lin);snowDress(th,g,b,i,lin);return g}
 
 /* ================================================================ the town scene */
 /** opt: world (0-4), shops [{name,bad,fixed}], deco [b4,b5,b6,b7], big {name,fixed}, locked, linear (no sRGB), hooks {sfx,say,banner,coins}, lotHost (element), use (fn). */
@@ -304,8 +361,9 @@ function town(scene,cam,opt){const w=opt.world|0,th=THEMES[w],lin=!!opt.linear,U
     const s={objs,plane,u,mats,bb,kind,h:bb.max.y,rubble:[],built:false};s.cut=f=>{plane.constant=Math.max(.001,s.h*f)};
     s.colour=k=>{u.value=1-k;(s.glows||[]).forEach(m=>m.emissiveIntensity=k>.99?.95:0)};return s}
   function addRubble(s){const cols=['#8f8a9c','#a9a3b6','#b0855d','#7d778a'];const n=s.kind==='shop'?22:12;const{min,max}=s.bb;
-    for(let i=0;i<n;i++){const k=.12+Math.random()*.2;const m=new THREE.Mesh(new THREE.BoxGeometry(k,k*.7,k),M(cols[i%4],.8));
-      m.position.set(min.x+Math.random()*(max.x-min.x),H0+k*.3+(Math.random()<.35?s.h*.4:0),min.z+Math.random()*(max.z-min.z)+(i%3==0?.8:0));m.rotation.set(Math.random(),Math.random()*3,Math.random());m.castShadow=true;scene.add(m);s.rubble.push(m)}
+    let sd=(s.seed||1)*7919+13;const R=()=>((sd=(sd*9301+49297)%233280)/233280);/* same rubble every time: the town pictures are cut from renders */
+    for(let i=0;i<n;i++){const k=.12+R()*.2;const m=new THREE.Mesh(new THREE.BoxGeometry(k,k*.7,k),M(cols[i%4],.8));
+      m.position.set(min.x+R()*(max.x-min.x),H0+k*.3+(R()<.35?s.h*.4:0),min.z+R()*(max.z-min.z)+(i%3==0?.8:0));m.rotation.set(R(),R()*3,R());m.castShadow=true;scene.add(m);s.rubble.push(m)}
     if(s.kind==='shop'){const p=new THREE.Mesh(new THREE.BoxGeometry(.12,1.6,.12),M('#c98a4b',.7));p.position.set((min.x+max.x)/2+.6,.5,max.z+.3);p.rotation.z=1;scene.add(p);s.rubble.push(p)}}
   const sc2=SIGN_COLS[w];
   const scr=(b,g)=>{if(b&&b!==g)return b;const a=[...(g||'')];if(a.length>2){const t=a[1];a[1]=a[a.length-2];a[a.length-2]=t}if(a.join('')===g&&a.length>1){const t=a[0];a[0]=a[1];a[1]=t}return a.join('')};
@@ -317,7 +375,7 @@ function town(scene,cam,opt){const w=opt.world|0,th=THEMES[w],lin=!!opt.linear,U
     const nm=(opt.big&&opt.big.name||'').toUpperCase();s.d={good:nm,col:sc2[0]};const sg=new THREE.Mesh(new THREE.PlaneGeometry(3.8,.95),new THREE.MeshBasicMaterial({map:signTexture(nm,sc2[0],false,lin),transparent:true}));
     sg.position.set(0,.35,s.bb.max.z+.75);sg.visible=false;scene.add(sg);s.sign=sg;s.signMat=sg.material;s.noSignStart=true}
   const CUT=[.42,.42,.42,.42,.3,.25,.12,.3,.4];
-  function setState(k,on){const s=spots[k];if(!s)return;s.built=on;s.colour(on?1:0);s.cut(on?10:CUT[k]);s.rubble.forEach(r=>scene.remove(r));s.rubble=[];if(!on&&k!==6)addRubble(s);
+  function setState(k,on){const s=spots[k];if(!s)return;s.seed=k+1;s.built=on;s.colour(on?1:0);s.cut(on?10:CUT[k]);s.rubble.forEach(r=>scene.remove(r));s.rubble=[];if(!on&&k!==6)addRubble(s);
     if(s.sign){if(on){if(s.big){s.sign.visible=true;s.sign.position.set(0,s.h*.62,s.bb.max.z+.08);s.sign.rotation.set(0,0,0)}else{s.signMat.map=signTexture(s.d.good,s.d.col,false,lin);s.sign.position.set((s.bb.min.x+s.bb.max.x)/2,s.h*.62,s.bb.max.z+.08);s.sign.rotation.set(0,0,0)}}
       else if(s.big)s.sign.visible=false;else{s.signMat.map=signTexture(s.d.bad,s.d.col,true,lin);s.home()}s.signMat.needsUpdate=true}}
   const fixedOf=k=>opt.locked?false:k<4?!!(opt.shops[k]&&opt.shops[k].fixed):k<8?(k===7&&th.extraBuilt)||!!(opt.deco&&opt.deco[k-4]):!!(opt.big&&opt.big.fixed);

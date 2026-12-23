@@ -10,6 +10,8 @@ import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -37,7 +39,7 @@ fun MiniGamesScreen(progress: Progress, sounds: SoundFx, won: Int, onBack: () ->
     // Coins from the round just played fly into the counter.
     LaunchedEffect(won) { if (won > 0) CoinFly.release(scope, sounds, won) }
     val tier = MiniGames.tier(progress.unlocked)
-    LivingBackground(progress.unlocked.coerceAtMost(50)) {
+    LivingBackground(progress.unlocked.coerceAtMost(com.retroraja.wordnoid.core.Levels.all.size)) {
         Column(Modifier.fillMaxSize().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             ScreenTop("🪙 Mini Games", progress, onBack)
             Text(
@@ -45,8 +47,9 @@ fun MiniGamesScreen(progress: Progress, sounds: SoundFx, won: Int, onBack: () ->
                 color = Color.White, fontSize = 13.sp, fontWeight = Heavy, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp),
             )
             Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MiniGames.LAUNCHED.forEach { g -> GameCard(g, progress, sounds, activity, Modifier.weight(1f).fillMaxHeight(), onPlay) }
+            // 5 games now: the row scrolls sideways so every card keeps a readable size.
+            Row(Modifier.fillMaxWidth().weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MiniGames.LAUNCHED.forEach { g -> GameCard(g, progress, sounds, activity, Modifier.width(180.dp).fillMaxHeight().padding(top = 6.dp), onPlay) }
             }
             Spacer(Modifier.height(6.dp))
             Text("Coming soon: " + MiniGames.COMING.joinToString(" · "), color = Color(0xFFCFD8FF), fontSize = 11.sp, textAlign = TextAlign.Center)
@@ -74,6 +77,8 @@ private fun GameCard(g: MiniGames.Game, progress: Progress, sounds: SoundFx, act
                         MiniGames.Game.LETTER_WHEEL -> Brush.verticalGradient(listOf(Color(0xFF8A5CFF), Color(0xFFFF9EC7)))
                         MiniGames.Game.PICTURE_HUNT -> Brush.verticalGradient(listOf(Color(0xFFFF9FD2), Color(0xFFA8ECB1)))
                         MiniGames.Game.CRACKER_BLAST -> Brush.verticalGradient(listOf(Color(0xFF3B1D6E), Color(0xFF140A33)))
+                        MiniGames.Game.COIN_RAIN -> Brush.verticalGradient(listOf(Color(0xFF7FD3FF), Color(0xFF9BE27A)))
+                        MiniGames.Game.BALLOON_POP -> Brush.verticalGradient(listOf(Color(0xFFFFB3D9), Color(0xFFBFEAFF)))
                     }, RoundedCornerShape(12.dp),
                 ),
                 contentAlignment = Alignment.Center,

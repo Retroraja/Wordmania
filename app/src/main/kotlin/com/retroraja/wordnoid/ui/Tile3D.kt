@@ -89,14 +89,16 @@ fun tileColor(t: Tile): Color = when (t.kind) {
 fun Tile3D(tile: Tile, size: Dp, modifier: Modifier = Modifier, glow: Color? = null, dim: Boolean = false) {
     val sizePx = size.value
     // Gold and ice have a moving shine and twinkles so they stand out from normal tiles.
-    val shine = if (tile.isGold || tile.isIce || tile.locked || tile.isPower || tile.isTwin || tile.isMystery) {
+    // Lite mode (slow phones): flat tiles with no moving shine.
+    val lite = Lite.on
+    val shine = if (!lite && (tile.isGold || tile.isIce || tile.isFrozen || tile.locked || tile.isPower || tile.isTwin || tile.isMystery)) {
         val t = rememberInfiniteTransition(label = "shine")
         val v by t.animateFloat(0f, 1f, infiniteRepeatable(tween(if (tile.isIce) 2600 else if (tile.isPower) 1400 else 1800, easing = LinearEasing)), label = "shineT")
         v
     } else -1f
     val art = TileArt.get(LocalContext.current)
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) { drawTile(tile, glow, dim, shine, art) }
+        Canvas(Modifier.fillMaxSize()) { drawTile(tile, glow, dim, shine, art, flat = lite) }
         if (tile.isBuddy) {
             Tiko(Modifier.fillMaxSize(0.92f), color = buddyColor(tile.id), letter = null, hat = false)
         } else if (tile.kind != TileKind.CRATE) {
@@ -106,12 +108,13 @@ fun Tile3D(tile: Tile, size: Dp, modifier: Modifier = Modifier, glow: Color? = n
                 modifier = Modifier.offset(y = -(size * 0.05f)),
                 style = TextStyle(
                     fontFamily = ArcadeFont, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal,
-                    color = when { tile.isGold -> Color(0xFF7A4A00); tile.isIce -> Color(0xFF0D3B66); tile.isMystery -> Color(0xFFFFE27A); else -> Color.White },
+                    color = when { tile.isGold -> Color(0xFF7A4A00); tile.isIce || tile.isFrozen -> Color(0xFF0D3B66); tile.isMystery -> Color(0xFFFFE27A); else -> Color.White },
                     fontSize = (sizePx * 0.52f).sp, shadow = LetterShadow,
                 ),
             )
         } else {
-            val icon = when (tile.prize?.kind) {
+            // Snow piles hide their coins until cleared.
+            val icon = if (tile.snow) "" else when (tile.prize?.kind) {
                 PrizeKind.COINS -> "🪙"
                 PrizeKind.MOVES -> "➕"
                 PrizeKind.BOOSTER -> "🎁"
@@ -121,6 +124,8 @@ fun Tile3D(tile: Tile, size: Dp, modifier: Modifier = Modifier, glow: Color? = n
         }
         // Small badges: ice costs 2 moves to swap, an Iron Crate needs 2 hits, x2 tiles count twice, power tiles blast a row.
         if (tile.isIce) Badge("2", Color(0xFF1E88E5), size, Modifier.align(Alignment.TopStart))
+        // Frozen: how many more words it needs (2, then 1 once cracked).
+        if (tile.isFrozen) Badge("${tile.hp.coerceAtLeast(1)}", Color(0xFF1565C0), size, Modifier.align(Alignment.TopStart))
         if (tile.isIronCrate && tile.hp >= 2) Badge("2", Color(0xFF455A64), size, Modifier.align(Alignment.TopStart))
         if (tile.isTwin) Badge("x2", Color(0xFFE0457B), size, Modifier.align(Alignment.TopEnd))
         if (tile.isPower) Text(if (tile.hp >= 2) "✚" else "⚡", Modifier.align(Alignment.TopEnd).offset(x = size * 0.04f, y = -(size * 0.06f)), style = TextStyle(fontSize = (sizePx * 0.26f).sp, color = Color.White, shadow = LetterShadow))
@@ -141,11 +146,11 @@ private fun Badge(text: String, color: Color, size: Dp, modifier: Modifier) {
     ) { Text(text, style = TextStyle(fontFamily = ArcadeFont, fontSize = (size.value * (if (text.length > 1) 0.15f else 0.19f)).sp, color = Color.White)) }
 }
 
-fun DrawScope.drawTile(t: Tile, glow: Color?, dim: Boolean, shine: Float = -1f, art: TileArt? = null) {
+fun DrawScope.drawTile(t: Tile, glow: Color?, dim: Boolean, shine: Float = -1f, art: TileArt? = null, flat: Boolean = false) {
     val w = size.width
     val h = size.height
     if (t.isBuddy) return
-    val depth = h * 0.09f
+    val depth = if (flat) h * 0.03f else h * 0.09f
     val r = CornerRadius(w * 0.18f)
     val base = tileColor(t).let { if (dim) it.darker(0.5f) else it }
     val inset = w * 0.04f
@@ -154,8 +159,8 @@ fun DrawScope.drawTile(t: Tile, glow: Color?, dim: Boolean, shine: Float = -1f, 
     if (glow != null) {
         drawRoundRect(glow.copy(alpha = 0.55f), Offset(-w * 0.06f, -h * 0.06f), Size(w * 1.12f, h * 1.12f), CornerRadius(w * 0.24f))
     }
-    // Shadow on the board.
-    drawRoundRect(Color(0x55000000), Offset(inset, inset + depth * 1.6f), Size(w - inset * 2, faceH), r)
+    // Shadow on the board (not in lite mode: flat tiles).
+    if (!flat) drawRoundRect(Color(0x55000000), Offset(inset, inset + depth * 1.6f), Size(w - inset * 2, faceH), r)
     // Side (depth).
     drawRoundRect(base.darker(0.55f), Offset(inset, inset + depth), Size(w - inset * 2, faceH), r)
     // Top face.
@@ -163,7 +168,7 @@ fun DrawScope.drawTile(t: Tile, glow: Color?, dim: Boolean, shine: Float = -1f, 
     else Brush.verticalGradient(listOf(base.lighter(0.28f), base, base.darker(0.85f)), startY = inset, endY = inset + faceH)
     drawRoundRect(face, Offset(inset, inset), Size(w - inset * 2, faceH), r)
     // Gloss highlight.
-    drawRoundRect(
+    if (!flat) drawRoundRect(
         Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.42f), Color.White.copy(alpha = 0.04f)), startY = inset, endY = inset + faceH * 0.5f),
         Offset(inset + w * 0.07f, inset + h * 0.04f), Size(w - inset * 2 - w * 0.14f, faceH * 0.42f), CornerRadius(w * 0.14f),
     )
@@ -202,6 +207,7 @@ fun DrawScope.drawTile(t: Tile, glow: Color?, dim: Boolean, shine: Float = -1f, 
             }
         }
         TileKind.CRATE -> {
+            if (t.snow) { drawSnowPile(w, h, inset, faceH, dim); return }
             val img = if (t.iron && t.hp >= 2) art?.iron else art?.crate
             if (img != null) {
                 // Wooden crate / Iron Crate (dark wood, iron bands and bolts) pictures.
@@ -279,6 +285,33 @@ fun DrawScope.drawTile(t: Tile, glow: Color?, dim: Boolean, shine: Float = -1f, 
                 drawLine(k, Offset(w * 0.5f, h * 0.5f), Offset(w * 0.45f, h * 0.85f), strokeWidth = 3f)
             }
         }
+        TileKind.FROZEN -> {
+            // A letter locked in thick ice: frosty blue cover, white rim, icicles at the bottom.
+            drawRoundRect(
+                Brush.linearGradient(listOf(Color(0xE6F2FCFF), Color(0xCC9EDCFF), Color(0xD95AAEEB)), Offset(0f, 0f), Offset(w, h)),
+                Offset(inset, inset), Size(w - inset * 2, faceH), r,
+            )
+            drawRoundRect(Color.White, Offset(inset, inset), Size(w - inset * 2, faceH), r, style = Stroke(width = w * 0.09f))
+            drawRoundRect(Color(0xFF5AB8F0), Offset(inset + w * 0.07f, inset + w * 0.07f), Size(w - inset * 2 - w * 0.14f, faceH - w * 0.14f), CornerRadius(w * 0.1f), style = Stroke(width = w * 0.025f))
+            val ic = Color.White.copy(alpha = 0.95f)
+            for (i in 0..3) {
+                val x = inset + w * 0.16f + i * w * 0.2f
+                val len = h * (0.08f + (i % 2) * 0.05f)
+                drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(x - w * 0.05f, inset + faceH - 1f); lineTo(x + w * 0.05f, inset + faceH - 1f); lineTo(x, inset + faceH + len); close() }, ic)
+            }
+            if (shine >= 0f) for (i in 0..1) {
+                val ph = (shine + i / 2f) % 1f
+                sparkle(listOf(Offset(w * 0.24f, h * 0.2f), Offset(w * 0.78f, h * 0.62f))[i], w * 0.11f * (1f - abs(ph * 2f - 1f)), Color.White)
+            }
+            if (t.hp <= 1) {
+                // Cracked by the first word: one more word breaks it free.
+                val k = Color(0xFF1E5A8C)
+                drawLine(k, Offset(w * 0.12f, h * 0.18f), Offset(w * 0.5f, h * 0.48f), strokeWidth = w * 0.035f)
+                drawLine(k, Offset(w * 0.5f, h * 0.48f), Offset(w * 0.88f, h * 0.28f), strokeWidth = w * 0.03f)
+                drawLine(k, Offset(w * 0.5f, h * 0.48f), Offset(w * 0.42f, h * 0.86f), strokeWidth = w * 0.03f)
+                drawLine(k, Offset(w * 0.5f, h * 0.48f), Offset(w * 0.2f, h * 0.7f), strokeWidth = w * 0.025f)
+            }
+        }
         TileKind.BALLOON -> {
             drawRoundRect(Color(0xFFFF4F8B), Offset(inset, inset), Size(w - inset * 2, faceH), r, style = Stroke(width = w * 0.05f))
         }
@@ -340,4 +373,20 @@ private fun DrawScope.drawArt(img: ImageBitmap, inset: Float, faceH: Float, alph
         img, IntOffset.Zero, IntSize(img.width, img.height),
         IntOffset(inset.toInt(), inset.toInt()), IntSize((size.width - inset * 2).toInt().coerceAtLeast(1), faceH.toInt().coerceAtLeast(1)), alpha = alpha,
     )
+}
+
+/** A soft snow pile (Frozen Peaks): hides coins, cleared by a word next to it. */
+private fun DrawScope.drawSnowPile(w: Float, h: Float, inset: Float, faceH: Float, dim: Boolean) {
+    val a = if (dim) 0.6f else 1f
+    val bottom = inset + faceH + h * 0.05f
+    drawOval(Color(0x33000000), Offset(inset, bottom - h * 0.16f), Size(w - inset * 2, h * 0.2f))
+    // Three round lumps of snow, bluish shade underneath.
+    val lumps = listOf(Triple(0.3f, 0.62f, 0.3f), Triple(0.7f, 0.62f, 0.3f), Triple(0.5f, 0.42f, 0.34f))
+    for ((cx, cy, rr) in lumps) drawCircle(Color(0xFFB8D8F2).copy(alpha = a), w * rr, Offset(w * cx, h * cy + h * 0.04f))
+    for ((cx, cy, rr) in lumps) drawCircle(
+        Brush.radialGradient(listOf(Color.White, Color(0xFFEAF5FF), Color(0xFFCFE6F8)), Offset(w * cx - w * 0.08f, h * cy - h * 0.1f), w * rr * 1.3f),
+        w * rr, Offset(w * cx, h * cy),
+    )
+    drawCircle(Color.White.copy(alpha = 0.9f * a), w * 0.05f, Offset(w * 0.4f, h * 0.3f))
+    drawCircle(Color.White.copy(alpha = 0.7f * a), w * 0.03f, Offset(w * 0.64f, h * 0.5f))
 }

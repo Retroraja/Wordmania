@@ -152,6 +152,19 @@ class GameController(
     var winBooster by mutableStateOf<Booster?>(null); private set
     var winCoins by mutableIntStateOf(0); private set
     var coinsThisLevel by mutableIntStateOf(0); private set
+    /** 1.6: the player watched an ad on the win card and got this level's coins twice. */
+    var winCoinsDoubled by mutableStateOf(false); private set
+
+    fun doubleWinCoins() {
+        if (winCoinsDoubled) return
+        val n = coinsThisLevel
+        if (n <= 0) return
+        winCoinsDoubled = true
+        progress.addCoins(n)
+        coinsThisLevel += n
+        sounds.play("cash")
+        particles.sparkle(center(), Palette.gold, 24)
+    }
     var newWordsThisLevel by mutableIntStateOf(0); private set
     var longestWord by mutableStateOf(""); private set
     var wordRain by mutableStateOf(false); private set
@@ -421,6 +434,8 @@ class GameController(
     private fun notMovable(p: Pos) {
         val t = board[p]
         val text = when {
+            t.isSnow -> "A snow pile! Make a word right next to it to clear it and get its coins."
+            t.isFrozen -> "Frozen! Use this letter in 2 words to break the ice."
             t.isCrate -> "Make a word right next to the box to break it!"
             t.isIce -> "Ice costs 2 moves to swap. Use it in a word to melt it."
             t.isMystery -> "A hidden letter! Make a word right beside it to show the letter."
@@ -850,6 +865,7 @@ class GameController(
             board = r.boardAfter
         }
         for (p in fx0.iceCracked) { if (fx3) Fx.call("iceCrack", Fx.at(cellCenter(p))) else particles.shards(cellCenter(p)); sounds.play("crack"); say("Cracked! One more hit melts the ice.", 1800) }
+        for (p in fx0.frozenCracked) { if (fx3) Fx.call("iceCrack", Fx.at(cellCenter(p))) else particles.shards(cellCenter(p)); sounds.play("crack"); say("Cracked! Use it in one more word to break it free.", 1800) }
         if (r.rescued > 0) {
             sounds.play("fanfare")
             if (fx3) Fx.call("friend", Fx.at(center())) else {
@@ -862,12 +878,18 @@ class GameController(
         r.bossAttack?.let { atk ->
             bossAttackKey++
             if (fx3 && level.boss) {
-                Fx.call("bossAttack", Fx.at(cellCenter(atk.pos), Fx.obj("freeze" to atk.freeze)))
+                Fx.call("bossAttack", Fx.at(cellCenter(atk.pos), Fx.obj("freeze" to atk.freeze, "snow" to atk.snow)))
                 Fx.await("bossAttackLanded", 1600)
             }
             sounds.play(if (atk.freeze) "shatter" else "thunk")
             haptics.big()
-            say("${worldOf(level.number).villain} ${if (atk.freeze) "froze a tile!" else "dropped a box!"}", 1800)
+            val what = when {
+                atk.snow -> "threw snowballs! Make words next to the snow piles."
+                level.number > 50 -> "froze ${atk.cells.size} tiles! Use them in 2 words."
+                atk.freeze -> "froze a tile!"
+                else -> "dropped a box!"
+            }
+            say("${worldOf(level.number).villain} $what", 2200)
             delay(450)
             board = game.board
         }
@@ -1008,6 +1030,18 @@ class GameController(
             sounds.play("bang")
         }
         for (h in fx0.crateHits) {
+            if (h.snow) {
+                // A snow pile puffs away and shows its hidden coins.
+                if (fx3) Fx.call("ice", Fx.at(cellCenter(h.pos))) else particles.burst(cellCenter(h.pos), Color.White, 1f)
+                sounds.play("pop")
+                h.prize?.let { prize ->
+                    val text = if (prize.kind == PrizeKind.COINS) "+${prize.amount} 🪙" else "+${prize.amount}"
+                    if (prize.kind == PrizeKind.COINS) coinsThisLevel += prize.amount
+                    particles.sparkle(cellCenter(h.pos), Palette.gold, 14)
+                    toast(text, cellCenter(h.pos), Palette.gold, big = true)
+                }
+                continue
+            }
             if (!fx3) particles.splinters(cellCenter(h.pos))
             sounds.play("crack")
             if (!h.broken) {
@@ -1033,7 +1067,8 @@ class GameController(
             }
             if (fx3 && h.prize == null && h.broken) Fx.call("crate", Fx.at(cellCenter(h.pos), Fx.obj("prize" to false, "iron" to h.iron)))
         }
-        if (fx0.iceMelted.isNotEmpty()) sounds.play("shatter")
+        if (fx0.iceMelted.isNotEmpty() || fx0.frozenBroken.isNotEmpty()) sounds.play("shatter")
+        for (p in fx0.frozenBroken) if (fx3) Fx.call("ice", Fx.at(cellCenter(p))) else particles.shards(cellCenter(p))
         for (p in fx0.iceMelted) if (fx3) Fx.call("ice", Fx.at(cellCenter(p))) else particles.shards(cellCenter(p))
         if (fx0.chainsBroken.isNotEmpty()) sounds.play("snap")
         for (p in fx0.chainsBroken) if (fx3) Fx.call("chain", Fx.at(cellCenter(p), Fx.obj("thread" to BlockStyle.thread))) else particles.links(cellCenter(p))

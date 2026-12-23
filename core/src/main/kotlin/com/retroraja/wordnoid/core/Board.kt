@@ -21,8 +21,11 @@ data class Pos(val row: Int, val col: Int) {
  *   ([Tile.hp] 2: its row and column). It never fires on its own.
  * TWIN: a letter with a "x2" badge. A word that uses it counts twice for the goals.
  * MYSTERY: a "?" tile hiding a letter. Can't be moved or used until a word is made right beside it, which shows the letter.
+ * FROZEN (Frozen Peaks): a letter in thick ice. Can't be moved, but can be used in words: the first word cracks the ice
+ *   ([Tile.hp] 2 -> 1), the next word breaks it (the tile bursts with the word).
+ * A snow pile is a CRATE with [Tile.snow]: no letter, a word next to it clears it, and it always hides coins.
  */
-enum class TileKind { NORMAL, GOLD, CRATE, ICE, CHAIN, JOKER, GIFT, BALLOON, BUDDY, POWER, TWIN, MYSTERY }
+enum class TileKind { NORMAL, GOLD, CRATE, ICE, CHAIN, JOKER, GIFT, BALLOON, BUDDY, POWER, TWIN, MYSTERY, FROZEN }
 
 enum class PrizeKind { COINS, MOVES, BOOSTER }
 
@@ -45,6 +48,7 @@ data class Tile(
     val prize: Prize? = null,
     val locked: Boolean = false,
     val iron: Boolean = false,
+    val snow: Boolean = false,
 ) {
     val isCrate: Boolean get() = kind == TileKind.CRATE
     val isJoker: Boolean get() = kind == TileKind.JOKER
@@ -58,9 +62,11 @@ data class Tile(
     val isIronCrate: Boolean get() = isCrate && iron
     val isTwin: Boolean get() = kind == TileKind.TWIN
     val isMystery: Boolean get() = kind == TileKind.MYSTERY
+    val isFrozen: Boolean get() = kind == TileKind.FROZEN
+    val isSnow: Boolean get() = isCrate && snow
 
     /** Can the player swap this tile? */
-    val movable: Boolean get() = kind != TileKind.CRATE && kind != TileKind.ICE && kind != TileKind.CHAIN && kind != TileKind.BUDDY && kind != TileKind.MYSTERY
+    val movable: Boolean get() = kind != TileKind.CRATE && kind != TileKind.ICE && kind != TileKind.CHAIN && kind != TileKind.BUDDY && kind != TileKind.MYSTERY && kind != TileKind.FROZEN
 
     /** Can the player swap this tile by hand? Ice can be swapped too ("slow ice": the swap costs [ICE_SWAP_COST] moves). */
     val swappable: Boolean get() = movable || kind == TileKind.ICE
@@ -73,6 +79,11 @@ const val CRATE_CHAR = '#'
 const val CRATE2_CHAR = '%'
 const val JOKER_CHAR = '*'
 const val BUDDY_CHAR = '@'
+/** A snow pile (Frozen Peaks). */
+const val SNOW_CHAR = '&'
+
+/** A frozen tile needs two words (the first cracks it). */
+const val FROZEN_HP = 2
 
 /** Ice needs two Hammer hits (the first cracks it). A word melts it at once. */
 const val ICE_HP = 2
@@ -167,6 +178,7 @@ class Board(val cols: Int, val rows: Int, private val cells: List<Tile>) {
             CRATE2_CHAR -> Tile(ids.next(), CRATE_CHAR, kind = TileKind.CRATE, hp = 2, iron = true)
             JOKER_CHAR -> Tile(ids.next(), JOKER_CHAR, kind = TileKind.JOKER)
             BUDDY_CHAR -> Tile(ids.next(), BUDDY_CHAR, kind = TileKind.BUDDY)
+            SNOW_CHAR -> Tile(ids.next(), CRATE_CHAR, kind = TileKind.CRATE, hp = 1, snow = true)
             else -> Tile(
                 ids.next(), ch.uppercaseChar(),
                 kind = when (mark) {
@@ -178,14 +190,15 @@ class Board(val cols: Int, val rows: Int, private val cells: List<Tile>) {
                     'w' -> TileKind.POWER
                     'x' -> TileKind.TWIN
                     'm' -> TileKind.MYSTERY
+                    'f' -> TileKind.FROZEN
                     else -> TileKind.NORMAL
                 },
-                hp = if (mark == 'i') ICE_HP else if (mark == 'w') 1 else 0,
+                hp = if (mark == 'i') ICE_HP else if (mark == 'f') FROZEN_HP else if (mark == 'w') 1 else 0,
             )
         }
 
         fun code(t: Tile): Char = when {
-            t.isCrate -> if (t.iron) CRATE2_CHAR else CRATE_CHAR
+            t.isCrate -> if (t.snow) SNOW_CHAR else if (t.iron) CRATE2_CHAR else CRATE_CHAR
             t.isBuddy -> BUDDY_CHAR
             else -> t.letter
         }
@@ -199,6 +212,7 @@ class Board(val cols: Int, val rows: Int, private val cells: List<Tile>) {
             TileKind.POWER -> 'w'
             TileKind.TWIN -> 'x'
             TileKind.MYSTERY -> 'm'
+            TileKind.FROZEN -> 'f'
             else -> '.'
         }
     }

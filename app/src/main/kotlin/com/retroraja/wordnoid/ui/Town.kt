@@ -130,6 +130,21 @@ val DISTRICTS = listOf(
             TownTask("Build the telescope", 4, 7, "Tiko: \"Look, I can see the next world!\"", 55, Booster.PLUS_MOVES),
         ),
     ),
+    // 1.6 Frozen Peaks (Levels 51-70, 20 levels, so the tasks cost more bricks). The Snow Castle opens after the Yeti King (Level 70).
+    District(
+        5, "Snowy Lane", "Snow Castle", "free coins",
+        listOf("SKI LDOGE" to "SKI LODGE", "HTO COCAO" to "HOT COCOA", "IGLOO HOTLE" to "IGLOO HOTEL", "ICE RNIK" to "ICE RINK"),
+        listOf(
+            TownTask("Open the Ski Lodge", 5, 0, "Tiko: \"The Frost Yeti froze every ski!\"", 45),
+            TownTask("Build a big snowman", 5, 4, "Tiko: \"Carrot nose, coal eyes. Perfect!\"", 45, Booster.HAMMER),
+            TownTask("Open the Hot Cocoa Cafe", 6, 1, "Tiko: \"Hot cocoa with marshmallows!\"", 50),
+            TownTask("Plant snowy pine trees", 6, 5, "Tiko: \"They sparkle with little lights.\"", 50),
+            TownTask("Open the Igloo Hotel", 7, 2, "Tiko: \"Cosy ice rooms for everyone.\"", 55, Booster.MAGIC_SWAP),
+            TownTask("Light the lanterns", 6, 6, "Tiko: \"Warm lights in the snow.\"", 55),
+            TownTask("Open the Ice Skating Rink", 7, 3, "Tiko: \"Wheee! Round and round!\"", 60),
+            TownTask("Build the sled hill", 7, 7, "Tiko: \"Hold on, here we go!\"", 60, Booster.PLUS_MOVES),
+        ),
+    ),
 )
 
 /** Spots 0-3 are shops, 4-7 are decorations (fountain, trees, lamps, extra). A spot is fixed when any of its tasks is done. */
@@ -517,7 +532,7 @@ private fun DistrictView(d: District, progress: Progress, unlocked: Boolean, tim
                 color = Color.White, fontSize = 14.sp, fontWeight = Heavy,
                 modifier = Modifier.background(Color(0x661A3A9C), RoundedCornerShape(8.dp)).padding(horizontal = 8.dp),
             )
-            if (!open && unlocked) Text("Beat ${world.villain} at level ${(d.world + 1) * 10} to open it", color = Color.White, fontSize = 11.sp)
+            if (!open && unlocked) Text("Beat ${worldOf(landBossLevel(d.world)).villain} at level ${landBossLevel(d.world)} to open it", color = Color.White, fontSize = 11.sp)
             if (progress.buildingGiftReady(d.world)) Text(
                 "🎁 Daily gift ready! Tap", Modifier.padding(top = 4.dp).background(Palette.red, RoundedCornerShape(8.dp)).clickable(onClick = onBuilding).padding(horizontal = 8.dp, vertical = 2.dp),
                 color = Color.White, fontSize = 13.sp, fontWeight = Heavy,
@@ -597,7 +612,7 @@ private fun TasksDialog(d: District, progress: Progress, sounds: SoundFx, guide:
                             Text(t.title, color = Color.White, fontSize = 15.sp, fontWeight = Heavy)
                             Text("Reward: 🪙${t.coins + (if (t.booster != null) Rewards.BOOSTER_COINS else 0)}", color = Palette.gold, fontSize = 12.sp)
                         }
-                        if (locked) Text("🔒 Beat the boss\n(Level ${(d.world + 1) * 10})", color = Palette.gold, fontSize = 12.sp, fontWeight = Heavy, textAlign = TextAlign.Center)
+                        if (locked) Text("🔒 Beat the boss\n(Level ${landBossLevel(d.world)})", color = Palette.gold, fontSize = 12.sp, fontWeight = Heavy, textAlign = TextAlign.Center)
                         else if (!done) Box {
                             ArcadeButton("Build", enabled = progress.bricksToSpend >= t.cost, textSize = 14.sp, modifier = if (i == handTask) Modifier.scale(1f + 0.08f * tap) else Modifier) {
                                 if (progress.doTask(d.world, i, t.cost)) {

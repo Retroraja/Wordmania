@@ -324,6 +324,6 @@ fun aimable(aim: Aim, t: com.retroraja.wordnoid.core.Tile): Boolean = when (aim)
     Aim.TILE -> !t.isGold && !t.isBuddy
     Aim.MOVABLE, Aim.TWO_TILES, Aim.SQUARE -> t.movable
     Aim.ROW, Aim.COLUMN -> true
-    Aim.OBSTACLE -> t.isCrate || t.isIce || t.isChain || t.isBalloon
+    Aim.OBSTACLE -> t.isCrate || t.isIce || t.isChain || t.isBalloon || t.isFrozen
     Aim.GOLD -> t.isGold
 }

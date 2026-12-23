@@ -13,13 +13,15 @@ object MiniGames {
         LETTER_WHEEL("wheel", "Letter Wheel", "🎡", "Swipe the letters to fill the little crossword. Extra words give bonus coins."),
         PICTURE_HUNT("hunt", "Picture Hunt", "🔍", "Tap a shadow, then spell it. It comes to life!"),
         CRACKER_BLAST("crack", "Cracker Blast", "🎆", "Match 3 crackers for 30 seconds. Every 3 crackers = 1 coin."),
+        COIN_RAIN("rain", "Coin Rain", "🪙", "Move Tiko to catch falling coins. Dodge the bombs!"),
+        BALLOON_POP("pop", "Balloon Pop", "🎈", "Tap the balloons before they fly away. Gold ones = 5 coins."),
     }
 
     /** The games in this update. The newest one has the NEW badge until it is played. */
-    val LAUNCHED = listOf(Game.LETTER_WHEEL, Game.PICTURE_HUNT, Game.CRACKER_BLAST)
+    val LAUNCHED = listOf(Game.COIN_RAIN, Game.BALLOON_POP, Game.LETTER_WHEEL, Game.PICTURE_HUNT, Game.CRACKER_BLAST)
 
     /** Coming in the weekly updates (shown as "coming soon" in the menu). */
-    val COMING = listOf("Coin Rain 🪙", "Balloon Pop 🎈", "Treasure Dig ⛏️", "Chest Pick 🧰", "Spin Slots 🎰")
+    val COMING = listOf("Treasure Dig ⛏️", "Chest Pick 🧰", "Spin Slots 🎰")
 
     /**
      * Size step from the player's main-game level (user 2026-11-09): L1-8, L9-20, L21-35, L36-50, L51+.

@@ -39,10 +39,18 @@ class ParticleField {
 
     fun active() = items.isNotEmpty()
 
+    /** Lite mode (slow phones): keep only every other new particle. */
+    private fun thin(from: Int) {
+        if (!Lite.on || items.size - from < 4) return
+        var k = items.size - 1
+        while (k >= from) { if ((k - from) % 2 == 1) items.removeAt(k); k-- }
+    }
+
     private fun angle() = rnd.nextFloat() * 6.2832f
 
     /** Tiles bursting: confetti in the tile's colour, white sparks and a few stars. */
     fun burst(c: Offset, color: Color, power: Float = 1f) {
+        val n0 = items.size
         repeat((16 * power).toInt()) {
             val a = angle(); val sp = (250 + rnd.nextFloat() * 450) * power
             items += Particle(c.x, c.y, cos(a) * sp, sin(a) * sp - 250, if (rnd.nextBoolean()) color else color.lighter(0.4f), 7f + rnd.nextFloat() * 7, Shape.CONFETTI, 0.9f + rnd.nextFloat() * 0.5f, 1100f, angle(), (rnd.nextFloat() - 0.5f) * 900)
@@ -56,34 +64,43 @@ class ParticleField {
             items += Particle(c.x, c.y, cos(a) * sp, sin(a) * sp - 200, Palette.gold, 10f + rnd.nextFloat() * 6, Shape.STAR, 1.1f, 500f, 0f, 300f)
         }
         items += Particle(c.x, c.y, 0f, 0f, Color.White, 10f, Shape.RING, 0.35f, 0f)
+        thin(n0)
     }
 
     fun sparkle(c: Offset, color: Color = Palette.gold, n: Int = 10) {
+        val n0 = items.size
         repeat(n) {
             val a = angle(); val sp = 80 + rnd.nextFloat() * 220
             items += Particle(c.x, c.y, cos(a) * sp, sin(a) * sp, color, 6f + rnd.nextFloat() * 6, Shape.STAR, 0.8f, 100f, 0f, 200f)
         }
+        thin(n0)
     }
 
     fun splinters(c: Offset) {
+        val n0 = items.size
         repeat(14) {
             val a = angle(); val sp = 200 + rnd.nextFloat() * 400
             items += Particle(c.x, c.y, cos(a) * sp, sin(a) * sp - 300, Color(0xFF9C6A35), 12f + rnd.nextFloat() * 10, Shape.PLANK, 1.0f, 1400f, angle(), (rnd.nextFloat() - 0.5f) * 1200)
         }
+        thin(n0)
     }
 
     fun shards(c: Offset) {
+        val n0 = items.size
         repeat(16) {
             val a = angle(); val sp = 200 + rnd.nextFloat() * 450
             items += Particle(c.x, c.y, cos(a) * sp, sin(a) * sp - 200, if (rnd.nextBoolean()) Palette.ice else Color.White, 8f + rnd.nextFloat() * 8, Shape.SHARD, 0.9f, 1300f, angle(), (rnd.nextFloat() - 0.5f) * 1000)
         }
+        thin(n0)
     }
 
     fun links(c: Offset) {
+        val n0 = items.size
         repeat(10) {
             val a = angle(); val sp = 200 + rnd.nextFloat() * 300
             items += Particle(c.x, c.y, cos(a) * sp, sin(a) * sp - 250, Color(0xFFB0BEC5), 9f, Shape.RING, 0.9f, 1300f)
         }
+        thin(n0)
     }
 
     fun coins(from: Offset, to: Offset, n: Int) {
@@ -95,6 +112,7 @@ class ParticleField {
 
     /** One firework: a rising rocket and a big coloured bloom. */
     fun firework(at: Offset) {
+        val n0 = items.size
         val colors = listOf(Palette.gold, Palette.green, Palette.pink, Palette.cyan, Palette.purple, Color.White, Palette.red)
         val c = colors[rnd.nextInt(colors.size)]
         val c2 = colors[rnd.nextInt(colors.size)]
@@ -107,14 +125,17 @@ class ParticleField {
             items += Particle(at.x, at.y, cos(a) * sp, sin(a) * sp, Color.White, 3f, Shape.SPARK, 0.6f, 200f)
         }
         items += Particle(at.x, at.y, 0f, 0f, c.lighter(0.5f), 20f, Shape.RING, 0.45f, 0f)
+        thin(n0)
     }
 
     /** Confetti raining over the whole screen (wins). */
     fun confettiRain(width: Float, n: Int = 70) {
+        val n0 = items.size
         val colors = listOf(Palette.gold, Palette.green, Palette.pink, Palette.cyan, Palette.purple, Palette.red)
         repeat(n) {
             items += Particle(rnd.nextFloat() * width, -20f - rnd.nextFloat() * 300, (rnd.nextFloat() - 0.5f) * 120, 150f + rnd.nextFloat() * 200, colors[rnd.nextInt(colors.size)], 8f + rnd.nextFloat() * 8, Shape.CONFETTI, 3.5f, 120f, angle(), (rnd.nextFloat() - 0.5f) * 700)
         }
+        thin(n0)
     }
 
     fun step(dt: Float) {

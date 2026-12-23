@@ -37,7 +37,12 @@ function sceneStory(w,data){
     b:[['ROCKETS','R_CK_TS','#ff9ec7','#e8457a',3.6,4.2],['COMETS','C_M_TS','#7fe3ff','#2a8fe0',3.4,3.8],['STAR TOWER','ST_R T_W_R','#ffe066','#d99a00',5.0,6.8],['ORBIT','_RB_T','#b8f27a','#1e8f5a',3.4,4.0],['LAB','L_B','#ffb347','#e0602a',3.4,3.6]],
     v:'The Word Eater',vc:'#8e3bc4',prize:'⭐ Star chest every day',
     say:{hello:'The Sunny Galaxy! The last land to save.',taunt:'MMMM... WORDS. I WILL EAT THEM ALL!',help:'He ate the letters off the signs! Last land, let’s go!',
-      boss:'NOTHING CAN STOP MY HUNGER!',lose:'Urrp... too... many... words...',win:'Every word is free! We saved Wordnoid!'}}];
+      boss:'NOTHING CAN STOP MY HUNGER!',lose:'Urrp... too... many... words...',win:'Every word is free! We saved Wordnoid!'}},
+   {key:'snow',name:'Frozen Peaks',street:'Snowy Lane',levels:'Levels 51–70',ground:'#f4f8ff',side:'#c9d8ee',road:'#8d99b3',pave:'#e9eef8',water:'#8fd3ff',sky:['#7fc0ff','#c4e4ff','#f0f8ff'],
+    b:[['SKI LODGE','SKI LDOGE','#ffb347','#b8452a',3.6,4.0],['HOT COCOA','HTO COCAO','#ff9ec7','#8a4a1e',3.6,3.8],['SNOW CASTLE','SNWO CSATLE','#c3e3ff','#3b6fc4',5.2,6.6],['IGLOO HOTEL','IGLOO HOTLE','#ffffff','#1f6fd0',3.8,3.2],['ICE RINK','ICE RNIK','#7fe3ff','#2a8fe0',3.6,4.0]],
+    v:'The Yeti King',vc:'#3b6fc4',prize:'❄️ Snow Castle gift every day',
+    say:{hello:'Brrr! Welcome to Frozen Peaks. Snowy Lane is so cosy!',taunt:'ROAR! I will freeze every word in Wordnoid!',help:'He froze every sign solid! Let’s thaw out Snowy Lane!',
+      boss:'Nobody melts the Yeti King!',lose:'Noooo! I am... melting...',win:'The ice is gone! Snowy Lane is warm again!'}}];
   // ---------------- buildings
   const GREY=new THREE.Color('#a3a7b3'),GREY2=new THREE.Color('#7d8291'),D=3.2,BZ=-6.4,flags=[];
   /* Update 1.2: the same Kenney buildings as the 3D town (re-coloured per land), with the old API (set, setSign, front, door, inner). */
@@ -98,6 +103,13 @@ function sceneStory(w,data){
   function bell(x,z){box(.14,2.4,.14,'#d99a00',x,1.2,z);const b=new THREE.Mesh(new THREE.ConeGeometry(.32,.5,16,1,true),std('#ffc93c',.25,.6));b.material.side=THREE.DoubleSide;b.position.set(x,2.15,z+.2);scene.add(b);b.userData.ph=Math.random()*6;bob.push(b)}
   function crystal(x,z,c){const g=new THREE.Group();for(let i=0;i<4;i++){const m=new THREE.Mesh(new THREE.OctahedronGeometry(.45+Math.random()*.3),new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.35,roughness:.15,metalness:.2}));
       m.scale.y=1.8+Math.random();m.position.set(i*.4-.6,.6,rnd(.4));m.rotation.z=rnd(.6);g.add(m)}g.position.set(x,0,z);rich(g);scene.add(g)}
+  function pine(x,z,s=1){const g=new THREE.Group();const tr=new THREE.Mesh(new THREE.CylinderGeometry(.14,.18,.8,8),std('#6b4226',.8));tr.position.y=.4;g.add(tr);
+    for(let j=0;j<3;j++){const c=new THREE.Mesh(new THREE.ConeGeometry(1-j*.24,1.2,12),std('#2e7d4f',.8));c.position.y=1+j*.7;g.add(c);const w=new THREE.Mesh(new THREE.ConeGeometry(.72-j*.18,.45,12),std('#ffffff',.8));w.position.y=1.38+j*.7;g.add(w)}
+    g.position.set(x,0,z);g.scale.setScalar(s);g.userData.ph=Math.random()*6;rich(g);scene.add(g);sway.push(g)}
+  function snowman(x,z){const g=new THREE.Group();[[.5,.45],[.36,1.15],[.26,1.65]].forEach(([r,y])=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),std('#ffffff',.8));m.position.y=y;g.add(m)});
+    const n=new THREE.Mesh(new THREE.ConeGeometry(.05,.3,8),std('#ff8a2a',.5));n.rotation.x=Math.PI/2;n.position.set(0,1.65,.38);g.add(n);const h=new THREE.Mesh(new THREE.CylinderGeometry(.18,.2,.3,12),std('#1b1f2e',.4));h.position.y=1.98;g.add(h);
+    g.position.set(x,0,z);rich(g);scene.add(g)}
+  function peak(x,z,r,h){const p=new THREE.Mesh(new THREE.ConeGeometry(r,h,7),std('#8d9ab3',.9));p.position.set(x,h/2-1,z);scene.add(p);const c=new THREE.Mesh(new THREE.ConeGeometry(r*.42,h*.42,7),std('#ffffff',.85));c.position.set(x,h-1-h*.21+.05,z);scene.add(c)}
   function planet(x,y,z,c,r,ring){const p=new THREE.Mesh(new THREE.SphereGeometry(r,32,24),std(c,.5));p.position.set(x,y,z);scene.add(p);
     if(ring){const rg=new THREE.Mesh(new THREE.TorusGeometry(r*1.6,r*.12,8,48),std('#fff3c4',.4));rg.rotation.x=1.25;p.add(rg)}p.userData.ph=Math.random()*6;bob.push(p);planets.push(p)}
   // ---------------- lands
@@ -111,6 +123,7 @@ function sceneStory(w,data){
     if(L.key==='sea'){back.forEach(x=>lamp(X+x,-4.4,'#2a3a5c'));[-15.2,-3.5,3.5,15.2].forEach(x=>barrel(X+x,-4.3))}
     if(L.key==='jungle'){back.forEach(x=>palm(X+x,-4.6,1));[-15,-3.5,3.5,15].forEach(x=>bush(X+x,-4.3,'#3fae4a'));[-17,-8,8,17].forEach(x=>palm(X+x+rnd(2),-8.4,1.5))}
     if(L.key==='cloud'){back.forEach(x=>bell(X+x,-4.4));for(let x=-21;x<=21;x+=3.2)puffs(X+x,-9.4,2);for(let z=-8;z<=24;z+=3.2){puffs(X-22.4,z,1);puffs(X+22.4,z,1)}}
+    if(L.key==='snow'){back.forEach(x=>pine(X+x,-4.6,1));[-15,-3.5,3.5,15].forEach(x=>snowman(X+x,-4.3));[-17,-8,8,17].forEach(x=>pine(X+x+rnd(2),-8.4,1.5));[[-12,-60,16,26],[14,-66,18,30],[0,-72,14,24]].forEach(([x,z,r,h])=>peak(X+x,z,r,h))}
     if(L.key==='galaxy'){back.forEach((x,i)=>crystal(X+x,-4.5,['#7fe3ff','#ff8fd0','#ffe066','#b8f27a'][i]));planet(X-16,17,-46,'#ff9ec7',4,1);planet(X+18,21,-52,'#7fe3ff',2.6,0);planet(X+3,25,-60,'#ffe066',1.6,0)}
     // ribbon on the big building
     const rb=new THREE.Group();const rm=std('#e5333d',.4);for(const s of[-1,1]){const h=new THREE.Mesh(new THREE.BoxGeometry(1.6,.28,.05),rm);h.userData.x0=s*.8;h.position.x=s*.8;rb.add(h)}
@@ -118,10 +131,10 @@ function sceneStory(w,data){
   const boats=[];[[-10,-13],[-1,-14.5],[10,-12.5]].forEach(([x,z])=>{const g=new THREE.Group();const hull=new THREE.Mesh(new THREE.BoxGeometry(2.4,.6,1),std('#e5333d',.5));hull.position.y=.3;g.add(hull);
     const mast=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,2.2,8),std('#7a4a2a',.6));mast.position.y=1.5;g.add(mast);const sail=new THREE.Mesh(new THREE.PlaneGeometry(1,1.4),new THREE.MeshStandardMaterial({color:'#ffffff',side:THREE.DoubleSide}));sail.position.set(.5,1.6,0);g.add(sail);
     g.position.set(GAP+x,-.75,z);rich(g);scene.add(g);boats.push(g)});
-  const clouds=[];for(let i=0;i<26;i++){const g=new THREE.Group();for(let k=0;k<5;k++){const m=new THREE.Mesh(new THREE.SphereGeometry(.9+Math.random()*.6,16,12),std('#ffffff',.9));m.position.set(k*1.1-2.2,Math.random()*.5,rnd(.8));g.add(m)}
+  const clouds=[];for(let i=0;i<33;i++){const g=new THREE.Group();for(let k=0;k<5;k++){const m=new THREE.Mesh(new THREE.SphereGeometry(.9+Math.random()*.6,16,12),std('#ffffff',.9));m.position.set(k*1.1-2.2,Math.random()*.5,rnd(.8));g.add(m)}
     g.position.set(-30+i*11,13+Math.random()*4,-26-Math.random()*10);g.userData.sp=.3+Math.random()*.4;scene.add(g);clouds.push(g)}
   // ---------------- bridges between lands
-  const bridges=[0,1,2,3].map(j=>{const B0=j*GAP+21.6,B1=(j+1)*GAP-21.6,NP=18,pm=std('#c98b4a',.7),planks=[],posts=[];
+  const bridges=[0,1,2,3,4].map(j=>{const B0=j*GAP+21.6,B1=(j+1)*GAP-21.6,NP=18,pm=std('#c98b4a',.7),planks=[],posts=[];
     for(let i=0;i<NP;i++){const p=new THREE.Mesh(new THREE.BoxGeometry((B1-B0)/NP-.08,.16,2.6),pm);p.position.set(B0+(i+.5)*(B1-B0)/NP,-.08,1.3);p.castShadow=true;p.receiveShadow=true;scene.add(p);planks.push(p)}
     for(let i=0;i<=4;i++)for(const z of[0,2.6]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,1.4,8),pm);p.position.set(B0+i*(B1-B0)/4,.4,z);scene.add(p);posts.push(p)}
     const ropes=[0,2.6].map(z=>{const r=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,B1-B0,6),std('#f6e2b3',.8));r.rotation.z=Math.PI/2;r.position.set((B0+B1)/2,1,z);scene.add(r);return r});
@@ -312,7 +325,27 @@ function sceneStory(w,data){
       idle(t){if(!g.visible)return;const l=T-laugh<2.2,c=T-chomp<.25;if(st!=='burp')mouth.scale.y=c?.35:(l?1+Math.abs(Math.sin(T*9))*.25:1);
         if(st==='idle'||st==='hit'){const s=1+Math.sin(t*2.4)*.025;body.scale.set(s,1/s,s)}if(st==='ache')body.rotation.z=Math.sin(T*14)*.05;else body.rotation.z=st==='hit'?Math.sin(T*20)*.05:0;
         eyes.forEach((o,i)=>{o.e.position.y=5.95+Math.sin(t*3+i*2)*.1})}}}
-  const VMAKERS=[vScramble,vInk,vBaboon,vCloud,vEater];const VIL=LANDS.map((L,i)=>VMAKERS[i](L));
+  // -- 6 The Yeti King (Frozen Peaks): throws snowballs that freeze the signs, melts away when beaten.
+  function vYeti(L){const b=makeBoss(6);b.hands.forEach((h,i)=>{h.position.set((i?1:-1)*2.1,1.5,.4);b.bod.add(h)});const g=b.g;g.scale.setScalar(1.05);scene.add(g);const home=v3(L.X,0,-1.4);let laugh=-9,st='idle';const ices=[];
+    const head=()=>g.position.clone().add(v3(0,2.5,1.1));
+    return{name:'yeti',g,head,cam:{tx:L.X-1.5,ty:3.4,tz:-3,yaw:-.05,pitch:.2,R:[18,11]},
+      reset(){g.visible=false;g.position.copy(home);g.rotation.set(0,0,0);g.scale.setScalar(1.05);b.xs.forEach(x=>x.visible=false);b.pupils.forEach(p=>p.visible=true);b.skin.emissive.set('#000000');st='idle';ices.splice(0).forEach(m=>scene.remove(m))},
+      place(){this.reset();g.visible=true},
+      laugh(){laugh=T;[160,140,120].forEach((f,i)=>tone(f,.22,{type:'sawtooth',vol:.07,at:i*.2}))},
+      arrive(cb){this.reset();g.visible=true;g.position.set(L.X+30,0,-1.4);g.rotation.y=-1.2;sfx.whoosh();
+        tween(1.6,(e,k)=>{g.position.x=L.X+30*(1-e);g.position.y=Math.abs(Math.sin(k*Math.PI*4))*1.2*(1-k)},{ease:E.outCubic,done:()=>{sfx.thud();shake=.35;puff(g.position.clone().add(v3(0,.2,0)),20,'#ffffff',2.2);g.rotation.y=0;
+          tween(.4,(e,k)=>{const s=1+Math.sin(k*Math.PI)*.18;b.bod.scale.set(s,1/s,s)},{ease:E.lin});wait(.4,cb)}})},
+      attack(bd,i,cb){const s=g.position.clone().add(v3(i<2?-2:2,2.2,1)),t=bd.front();const ball=new THREE.Mesh(geo.snowb||(geo.snowb=new THREE.SphereGeometry(.4,14,10)),std('#ffffff',.6));sfx.whoosh();
+        lob(ball,s,t,.5,1.6,()=>{flash(t,3,0xcfeeff);puff(t,12,'#ffffff',1.4);bits(t,'#dff3ff',10,.14);scramble(bd,i);
+          const ic=new THREE.Mesh(new THREE.BoxGeometry(bd===L.blds[2]?4.2:2.9,.9,.3),new THREE.MeshStandardMaterial({color:'#bfe6ff',roughness:.1,transparent:true,opacity:.55}));ic.position.copy(t).add(v3(0,0,-.1));ic.scale.setScalar(.01);scene.add(ic);ices.push(ic);
+          tween(.35,e=>ic.scale.setScalar(Math.max(.01,e)),{ease:E.outBack});tone(1400,.2,{type:'triangle',vol:.05,to:2200});cb&&cb()},6)},
+      leave(cb){this.laugh();wait(.8,()=>{sfx.whoosh();const p0=g.position.clone();g.rotation.y=1.2;tween(1.6,(e,k)=>{g.position.set(p0.x+e*30,Math.abs(Math.sin(k*Math.PI*4))*1.2,p0.z)},{ease:E.inCubic,done:()=>{g.visible=false;ices.splice(0).forEach(m=>{tween(1.2,e=>m.material.opacity=.55*(1-e),{done:()=>scene.remove(m)})});cb&&cb()}})})},
+      hit(){st='hit';b.xs.forEach(x=>x.visible=true);b.pupils.forEach(p=>p.visible=false);b.skin.emissive.set('#aa0000');tween(.3,(e,k)=>b.skin.emissive.setRGB(.67*(1-k),0,0),{ease:E.lin})},
+      defeat(cb){st='melt';tone(400,1.6,{type:'sine',vol:.08,to:90});const p0=g.position.clone();tween(1.8,(e,k)=>{g.scale.set(1.05*(1+e*.5),1.05*Math.max(.02,1-e),1.05*(1+e*.5));g.rotation.z=Math.sin(k*30)*.05*(1-k)},{ease:E.inQuad,done:()=>{
+        g.visible=false;const pud=new THREE.Mesh(new THREE.CircleGeometry(1.6,32),new THREE.MeshStandardMaterial({color:'#9fd8ff',roughness:.1,transparent:true,opacity:.8}));pud.rotation.x=-Math.PI/2;pud.position.copy(p0).setY(.12);scene.add(pud);ices.push(pud);
+        sfx.ding(2);starsAt(p0.clone().add(v3(0,1,0)),12,0xcfeeff);tween(2,e=>pud.material.opacity=.8*(1-e),{delay:1});wait(.6,()=>cb&&cb())}})},
+      idle(t){if(!g.visible||st==='melt')return;const l=T-laugh<2.4;b.bod.position.y=l?Math.abs(Math.sin(T*8))*.2:Math.sin(t*1.6)*.08;b.bod.rotation.z=st==='hit'?Math.sin(T*20)*.06:0;b.hands.forEach((h,i)=>h.position.y=1.5+(l?Math.abs(Math.sin(T*8+i))*.35:0))}}}
+  const VMAKERS=[vScramble,vInk,vBaboon,vCloud,vEater,vYeti];const VIL=LANDS.map((L,i)=>VMAKERS[i](L));
   // ---------------- camera rig
   const camP={tx:0,ty:2.6,tz:-3.5,yaw:0,pitch:.3,R:22};
   const fitR=(w,h)=>clamp(fitDist(cam,w,h,W*.95,H*.78),10,300);
@@ -331,14 +364,14 @@ function sceneStory(w,data){
   function landState(li,s){const L=LANDS[li];L.blds.forEach((b,i)=>{const big=i===2;b.inner.scale.set(1,1,1);b.inner.rotation.set(0,0,0);b.sign.rotation.set(0,0,0);
       if(s==='bright'||s==='complete'){b.set(1);b.setSign(b.d.sign,false)}
       else if(s==='scrambled'){b.set(0);b.setSign(b.d.bad,true);b.sign.rotation.z=i%2?.1:-.12}
-      else if(s==='tasks'){if(big){b.set(0);b.setSign('🔒 LEVEL '+(li+1)*10,false)}else{b.set(1);b.setSign(b.d.sign,false)}}
+      else if(s==='tasks'){if(big){b.set(0);b.setSign('🔒 LEVEL '+(li>=5?70:(li+1)*10),false)}else{b.set(1);b.setSign(b.d.sign,false)}}
       b.door.material.emissiveIntensity=(s==='complete'&&big)?.9:0});
     L.ribbon.visible=s==='tasks';L.ribbon.children.forEach(c=>{c.position.set(c.userData.x0,0,0);c.rotation.set(0,0,0)})}
   let token=0,curLand=0;
   function setup(li,part){tweens.length=0;parts.forEach(p=>rm2(p.obj));parts.length=0;shake=0;curLand=li;
     card.classList.remove('show');say.classList.remove('show');title.classList.remove('show');
     LANDS.forEach((L,j)=>landState(j,j<li?'complete':j>li?'bright':({intro:'bright',boss:'tasks',complete:'tasks',bridge:'complete',finale:'complete'})[part]));
-    bridges.forEach((b,j)=>b.show(j<li));planets.forEach(p=>p.visible=li>=3);VIL.forEach(v=>v.reset());friends.forEach(f=>f.visible=false);
+    bridges.forEach((b,j)=>b.show(j<li));planets.forEach(p=>p.visible=li>=3&&li<5);VIL.forEach(v=>v.reset());friends.forEach(f=>f.visible=false);
     const L=LANDS[li];water.material.color.set(L.water);setSky(part==='boss'?mixSky(L,.35):L.sky);
     tiko.position.set(L.X-5,.2,-.3);tiko.rotation.y=-.2;tiko.visible=true;hop=null;cheerT=-9;
     cine(true)}
@@ -349,7 +382,7 @@ function sceneStory(w,data){
     wait(1,()=>tikoSay(L.say.hello,2.8));
     wait(4.1,()=>{skyTo(mixSky(L,.6),1.2);camTo(Object.assign({},V.cam,{R:V.cam.R.map(r=>r*1.08)}),1.2)});
     wait(4.6,()=>V.arrive(()=>{V.laugh();vSay(L,L.say.taunt,2.6)}));
-    const att={scramble:8,ink:8.4,baboon:8.3,cloud:8.7,eater:8.1}[V.name];
+    const att={scramble:8,ink:8.4,baboon:8.3,cloud:8.7,eater:8.1,yeti:8.4}[V.name];
     wait(att,()=>{camTo(wide(L),1.2);[0,1,3,4,2].forEach((bi,k)=>wait(.35+k*.5,()=>V.attack(L.blds[bi],bi)))});
     wait(att+3.4,()=>{skyTo(GREYS,1.4);water.material.color.set('#8fa2b5');L.ribbon.visible=false});
     wait(att+3.9,()=>V.leave());
@@ -365,7 +398,7 @@ function sceneStory(w,data){
     wait(2.9,()=>{tikoSay('Let’s finish this!',1.4)});
     wait(3.4,()=>throwWord(V,()=>{}));
     wait(5.9,()=>{vSay(L,L.say.lose,2.6);V.defeat(()=>{})});
-    const fl={scramble:9,ink:10.4,baboon:11.4,cloud:9.2,eater:11.2}[V.name];
+    const fl={scramble:9,ink:10.4,baboon:11.4,cloud:9.2,eater:11.2,yeti:9.6}[V.name];
     wait(fl,()=>{sfx.shine();camTo(wide(L),1.6);const big=L.blds[2];
       const ring=new THREE.Mesh(new THREE.RingGeometry(.8,1.3,48),new THREE.MeshBasicMaterial({color:'#fff2a8',transparent:true,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(X,.25,-2);scene.add(ring);
       tween(1.8,(e,k)=>{ring.scale.setScalar(1+e*24);ring.material.opacity=1-k},{done:()=>scene.remove(ring)});skyTo(L.sky,1.8);
@@ -386,21 +419,21 @@ function sceneStory(w,data){
     const last=li===4;
     wait(7.2,()=>showCard(last?`<div class="k">FINAL LAND COMPLETE</div><div class="t">${L.street} is fixed!</div><div class="fprize"><span>🪙 1,500</span><span>🎁 8 boosters</span></div>`:`<div class="k">LAND ${li+1} COMPLETE</div><div class="t">${L.street} is fixed!</div><div class="fprize"><span>🪙 ${500+li*250}</span><span>🎁 ${3+li} boosters</span><span>${data.prize||L.prize}</span></div>${BR>0?`<div class="s">🧱 ${BR} bricks saved for the next land</div>`:''}`));
     wait(9.6,()=>tikoSay(last?'Every street in Wordnoid is fixed!':(BR>0?`You have ${BR} brick${BR>1?'s':''} left. Save them for the next land!`:'Great building! On to the next land!'),3.2));
-    wait(13.2,()=>{card.classList.remove('show');if(tk===token&&next)(li===4?pFinale:pBridge)(li,next);else done(tk)})}
+    wait(13.2,()=>{card.classList.remove('show');if(tk===token&&next&&li<LANDS.length-1)(li===4?pFinale:pBridge)(li,next);else done(tk)})}
   function pBridge(li,next){setup(li,'bridge');const L=LANDS[li],N=LANDS[li+1],X=L.X,tk=token;tiko.position.set(X-1.6,.2,BZ+D/2+1.6);
     camSet(wide(L));camTo({tx:X+GAP/2,ty:1.5,tz:1,yaw:.55,pitch:.32,R:[34,11]},1.6);walk(v3(X+19.5,.2,1.3),1.8);
     wait(1.3,()=>tikoSay('Look! A bridge to '+N.name+'!',2.2));
     wait(1.8,()=>bridges[li].build());
     wait(4.4,()=>{camTo({tx:X+GAP-17,ty:1.8,tz:0,yaw:.25,pitch:.26,R:[20,9]},3.2);walk(v3(X+GAP-17,.2,1.3),3)});
     wait(7.6,()=>{camTo(wide(N),1.8);skyTo(N.sky,1.8);water.material.color.set(N.water);walk(v3(N.X-5,.2,-.3),1.4);showTitle('NEXT',N.name,N.levels,2.6)});
-    wait(10.2,()=>{if(tk===token&&next&&li<4&&!data.skipIntro){emit('storyLand',{land:li+1});pIntro(li+1,next)}else done(tk)})}
+    wait(10.2,()=>{if(tk===token&&next&&li<4&&LANDS[li+1]&&!data.skipIntro){emit('storyLand',{land:li+1});pIntro(li+1,next)}else done(tk)})}
   function pFinale(li){setup(4,'finale');const L=LANDS[4],X=L.X,tk=token;
     camSet({tx:X,ty:2,tz:-2,yaw:0,pitch:.2,R:[18,9]});tiko.position.set(X,.2,-.3);
     friends.forEach((f,i)=>{f.visible=true;f.position.set(X-26-i*1.8,.2,1.3);f.rotation.y=.9;const to=v3(X-7+i*2.6+(i>1?4.6:0),.2,.6+(i%2)*.7),d=1.6+i*.25;
       tween(2.6,(e,k)=>{f.position.lerpVectors(v3(X-26-i*1.8,.2,1.3),to,e);f.position.y=.2+Math.abs(Math.sin(k*Math.PI*7))*.35},{delay:.4+i*.2,ease:E.lin,done:()=>f.rotation.y=-.2})});
     wait(.6,()=>tikoSay('Everyone is free! Thank you for saving Wordnoid!',3));
     wait(3.8,()=>{scene.fog.far=900;scene.fog.near=300;camTo({tx:120,ty:10,tz:-6,yaw:.12,pitch:.42,R:[280,40]},4.2);
-      LANDS.forEach((Lx,i)=>wait(1.6+i*.5,()=>{firework(v3(Lx.X-6,16,-8),[0xff6fa8,0x7fe3ff,0xb8f27a,0xc3a6ff,0xffd166][i]);firework(v3(Lx.X+6,18,-8),[0xffd166,0xff6fa8,0x7fe3ff,0xb8f27a,0xc3a6ff][i])}));
+      LANDS.slice(0,5).forEach((Lx,i)=>wait(1.6+i*.5,()=>{firework(v3(Lx.X-6,16,-8),[0xff6fa8,0x7fe3ff,0xb8f27a,0xc3a6ff,0xffd166][i]);firework(v3(Lx.X+6,18,-8),[0xffd166,0xff6fa8,0x7fe3ff,0xb8f27a,0xc3a6ff][i])}));
       wait(2,()=>showTitle('5 LANDS','Wordnoid is saved!','Every word is home again',3.4))});
     wait(9.4,()=>{scene.fog.near=80;scene.fog.far=200;camTo({tx:X,ty:2.2,tz:-1.5,yaw:-.1,pitch:.2,R:[20,10]},2.4);sfx.fanfare()});
     wait(11.4,()=>{cheerT=T+99;for(let i=0;i<22;i++)wait(i*.18,()=>confetti(v3(X+rnd(16),9,-1+rnd(4)),14,3))});
@@ -409,15 +442,15 @@ function sceneStory(w,data){
   const PARTS={intro:pIntro,boss:pBoss,complete:pComplete,bridge:pBridge};
   let land=0;
   function done(tk){if(tk!==token)return;cine(false);say.classList.remove('show');card.classList.remove('show');title.classList.remove('show');emit('storyDone',{})}
-  return{onResize(){},start(){token++;const li=clamp(data.land|0,0,4),p=data.part||'intro';if(p==='finale')pFinale(4,true);else if(PARTS[p])PARTS[p](li,!!data.chain);else done(token)},
+  return{onResize(){},start(){token++;const li=clamp(data.land|0,0,LANDS.length-1),p=data.part||'intro';if(p==='finale')pFinale(4,true);else if(PARTS[p])PARTS[p](li,!!data.chain);else done(token)},
     dispose(){token++;cine(false);say.classList.remove('show');card.classList.remove('show');title.classList.remove('show');document.body.classList.remove('story');document.body.style.background=''},
     update(dt,t){const yaw=camP.yaw+Math.sin(t*.16)*.035,Rr=camP.R,p=camP.pitch;
       cam.position.set(camP.tx+Math.sin(yaw)*Math.cos(p)*Rr,camP.ty+Math.sin(p)*Rr,camP.tz+Math.cos(yaw)*Math.cos(p)*Rr);cam.lookAt(camP.tx,camP.ty,camP.tz);
-      const sx=clamp(camP.tx,-10,250);sun.position.set(sx-10,18,14);sun.target.position.set(sx,0,-3);
+      const sx=clamp(camP.tx,-10,320);sun.position.set(sx-10,18,14);sun.target.position.set(sx,0,-3);
       const a=water.geometry.attributes.position;for(let i=0;i<a.count;i++){const x=wpos0[i*3],y=wpos0[i*3+1];a.array[i*3+2]=Math.sin(x*.35+t*1.6)*.12+Math.cos(y*.3+t*1.2)*.1}a.needsUpdate=true;
       sway.forEach(g=>g.rotation.z=Math.sin(t*1.3+g.userData.ph)*.04);bob.forEach(b=>b.rotation.z=Math.sin(t*1.5+b.userData.ph)*.12);
       flags.forEach(f=>{const pa=f.geometry.attributes.position,p0=f.userData.p0;for(let i=0;i<pa.count;i++){const x=p0[i*3];pa.array[i*3+2]=Math.sin(x*4-t*6)*.12*(x+.55)}pa.needsUpdate=true});
-      clouds.forEach(c=>{c.position.x+=dt*c.userData.sp;if(c.position.x>260)c.position.x=-40});
+      clouds.forEach(c=>{c.position.x+=dt*c.userData.sp;if(c.position.x>330)c.position.x=-40});
       boats.forEach((b,i)=>{b.position.y=-.75+Math.sin(t*1.5+i)*.12;b.rotation.z=Math.sin(t*1.2+i)*.06});
       if(!hop){const ch=T-cheerT<2.4||cheerT>T;tiko.position.y=.2+(ch?Math.abs(Math.sin(t*9))*.45:Math.abs(Math.sin(t*2.2))*.06)}
       friends.forEach((f,i)=>{if(f.visible&&cheerT>T)f.position.y=.2+Math.abs(Math.sin(t*9+i))*.45});

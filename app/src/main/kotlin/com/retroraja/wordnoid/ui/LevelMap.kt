@@ -34,7 +34,7 @@ fun LevelMapScreen(
     zoomTo: Int? = null, onLevel: (Int) -> Unit = {}, onQuiz: (Int, Int) -> Unit = { _, _ -> },
 ) {
     if (Fx.ok) { LevelMap3D(progress, sounds, onTown, zoomTo, onLevel, onQuiz); return }
-    LivingBackground(progress.unlocked.coerceAtMost(50)) {
+    LivingBackground(progress.unlocked.coerceAtMost(com.retroraja.wordnoid.core.Levels.all.size)) {
         Column(Modifier.fillMaxSize().padding(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TownButton(progress, onClick = onTown)
@@ -171,7 +171,7 @@ private sealed interface Card {
  */
 @Composable
 private fun LevelMap3D(progress: Progress, sounds: SoundFx, onTown: () -> Unit, zoomTo: Int?, onLevel: (Int) -> Unit, onQuiz: (Int, Int) -> Unit) {
-    val cur = ((progress.unlocked.coerceAtMost(50) - 1) / 10).coerceIn(0, WORLDS.size - 1)
+    val cur = ((progress.unlocked.coerceAtMost(com.retroraja.wordnoid.core.Levels.all.size) - 1) / 10).coerceIn(0, WORLDS.size - 1)
     var view by remember { mutableIntStateOf(zoomTo ?: cur) }
     var zoom by remember { mutableStateOf<Int?>(null) }
     var spots by remember { mutableStateOf<List<Offset>>(emptyList()) }

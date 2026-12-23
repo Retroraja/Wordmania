@@ -2,10 +2,13 @@ package com.retroraja.wordnoid.core
 
 enum class GameStatus { PLAYING, WON, LOST }
 
-data class CrateHit(val pos: Pos, val broken: Boolean, val prize: Prize?, val iron: Boolean = false)
+data class CrateHit(val pos: Pos, val broken: Boolean, val prize: Prize?, val iron: Boolean = false, val snow: Boolean = false)
 
-/** What the boss did after a move: froze a tile (now ice) or dropped a crate. */
-data class BossAttack(val pos: Pos, val freeze: Boolean)
+/**
+ * What the boss did after a move: froze a tile (now ice) or dropped a crate.
+ * Frozen Peaks (Update 1.6): the Yeti throws snowballs ([snow]: snow piles at [cells]) or freezes [cells] (frozen tiles).
+ */
+data class BossAttack(val pos: Pos, val freeze: Boolean, val cells: List<Pos> = listOf(pos), val snow: Boolean = false)
 
 /** Everything that happens when words burst (or a booster smashes something). */
 data class Effects(
@@ -39,8 +42,11 @@ data class Effects(
     val twins: List<Pos> = emptyList(),
     /** Mystery tiles revealed this move. */
     val revealed: List<Pos> = emptyList(),
+    /** Frozen tiles whose ice cracked (they stay) and frozen tiles that broke (they burst). */
+    val frozenCracked: List<Pos> = emptyList(),
+    val frozenBroken: List<Pos> = emptyList(),
 ) {
-    val isEmpty: Boolean get() = words.isEmpty() && cleared.isEmpty() && chainsBroken.isEmpty() && iceMelted.isEmpty() && iceCracked.isEmpty() && balloons.isEmpty() && revealed.isEmpty()
+    val isEmpty: Boolean get() = words.isEmpty() && cleared.isEmpty() && chainsBroken.isEmpty() && iceMelted.isEmpty() && iceCracked.isEmpty() && balloons.isEmpty() && revealed.isEmpty() && frozenCracked.isEmpty()
 }
 
 data class MoveResult(
@@ -153,6 +159,7 @@ class Game private constructor(val level: Level, private val baseDict: Dictionar
     /** The boss fights back: freezes a tile, or drops a crate near the top. Never on the move that wins. */
     private fun bossAttack(r: MoveResult): MoveResult {
         val freeze = (s.movesUsed / BOSS_EVERY) % 2 == 1
+        if (level.number > 50) return yetiAttack(r, freeze)
         val b = board
         val spots = b.positions().filter { p ->
             val t = b[p]
@@ -164,6 +171,39 @@ class Game private constructor(val level: Level, private val baseDict: Dictionar
         else b.with(p, b[p].copy(letter = CRATE_CHAR, kind = TileKind.CRATE, hp = 1, prize = Prize(PrizeKind.COINS, 5)))
         s = s.copy(board = nb)
         return r.copy(boardAfter = board, stuck = !hasWordMove(nb), bossAttack = BossAttack(p, freeze))
+    }
+
+    /**
+     * Frozen Peaks bosses (Update 1.6). Frost Yeti (Level 60) throws 2 snowballs: letters near the top become snow piles.
+     * Yeti King (Level 70) takes turns: 3 letters side by side in one row freeze (one word breaks each), then snowballs.
+     * Never more than [MAX_YETI_FROZEN] boss-frozen tiles at once, so the board never locks up.
+     */
+    private fun yetiAttack(r: MoveResult, freezeTurn: Boolean): MoveResult {
+        val b = board
+        val king = level.world >= 6
+        fun plain(p: Pos) = b[p].kind == TileKind.NORMAL && !b[p].locked
+        var cells: List<Pos> = emptyList()
+        var snow = true
+        if (king && freezeTurn && b.tiles().count { it.isFrozen } < MAX_YETI_FROZEN) {
+            val runs = ArrayList<List<Pos>>()
+            for (row in 0 until b.rows) for (c in 0..b.cols - 3) {
+                val run = listOf(Pos(row, c), Pos(row, c + 1), Pos(row, c + 2))
+                if (run.all { plain(it) }) runs += run
+            }
+            if (runs.isNotEmpty()) { cells = runs[s.rng.nextInt(runs.size)]; snow = false }
+        }
+        if (cells.isEmpty()) {
+            val spots = b.positions().filter { plain(it) && it.row <= 1 }.toMutableList()
+            val out = ArrayList<Pos>()
+            repeat(minOf(2, spots.size)) { out += spots.removeAt(s.rng.nextInt(spots.size)) }
+            cells = out
+        }
+        if (cells.isEmpty()) return r
+        var nb = b
+        for (p in cells) nb = if (snow) nb.with(p, nb[p].copy(letter = CRATE_CHAR, kind = TileKind.CRATE, hp = 1, snow = true, prize = Prize(PrizeKind.COINS, 5)))
+        else nb.with(p, nb[p].copy(kind = TileKind.FROZEN, hp = 1))
+        s = s.copy(board = nb)
+        return r.copy(boardAfter = board, stuck = !hasWordMove(nb) && readyWords(nb).isEmpty(), bossAttack = BossAttack(cells.first(), !snow, cells, snow))
     }
 
     /** Locked letters on the board (Lock booster). */
@@ -269,14 +309,17 @@ class Game private constructor(val level: Level, private val baseDict: Dictionar
         val wantChains = level.targets.any { it is Objective.Chains && !it.done(s.stats) }
         val wantBalloons = level.targets.any { it is Objective.Balloons && !it.done(s.stats) }
         val wantIce = level.targets.any { it is Objective.Ice && !it.done(s.stats) }
+        val wantFrozen = level.targets.any { it is Objective.Frozen && !it.done(s.stats) }
+        val wantSnow = level.targets.any { it is Objective.Snow && !it.done(s.stats) }
         return WordFinder.Rank { word, cells ->
             when {
                 word in theme || word in spell -> 3
                 cells.any { b[it].isGold } -> 2
                 word.any { it in letterGoal } -> 1
                 wantIce && cells.any { b[it].isIce } -> 1
+                wantFrozen && cells.any { b[it].isFrozen } -> 1
                 cells.any { b[it].isPower } -> 1
-                cells.any { p -> b.neighbours(p).any { n -> val t = b[n]; (wantCrates && t.isCrate) || (wantChains && t.isChain) || (wantBalloons && t.isBalloon) } } -> 1
+                cells.any { p -> b.neighbours(p).any { n -> val t = b[n]; (wantCrates && t.isCrate && !t.snow) || (wantSnow && t.isSnow) || (wantChains && t.isChain) || (wantBalloons && t.isBalloon) } } -> 1
                 else -> 0
             }
         }
@@ -335,10 +378,15 @@ class Game private constructor(val level: Level, private val baseDict: Dictionar
         val themeHits = ArrayList<String>()
         val doubled = s.doubleNext && words.isNotEmpty()
 
+        val frozenCracked = ArrayList<Pos>()
+        val frozenBroken = ArrayList<Pos>()
         for (p in wordCells + smashed) {
             val t = b[p]
             when {
                 t.isCrate -> {} // only smashed crates get here; handled below
+                // Frozen: the first word (or blast) cracks the ice and the tile stays; the next one breaks it. The Axe breaks it at once.
+                t.isFrozen && t.hp >= 2 && !(crateFullBreak && p in smashed0) -> frozenCracked += p
+                t.isFrozen -> { frozenBroken += p; cleared += p }
                 else -> cleared += p
             }
             if (t.isGold) gold += p
@@ -355,7 +403,7 @@ class Game private constructor(val level: Level, private val baseDict: Dictionar
             val t = b[p]
             val broken = crateFullBreak && p in smashed0 || t.hp <= 1
             val prize = if (broken) (t.prize ?: Prize(PrizeKind.COINS, 5)) else null
-            crateHits += CrateHit(p, broken, prize, t.iron)
+            crateHits += CrateHit(p, broken, prize, t.iron, t.snow)
             if (broken) {
                 cleared += p
                 when (prize!!.kind) {
@@ -387,7 +435,7 @@ class Game private constructor(val level: Level, private val baseDict: Dictionar
             meter += m
             bonusMoves += level.movesForWord(w.length)
         }
-        points += 20 * (crateHits.size + chains.size + ice.size + gold.size + balloons.size)
+        points += 20 * (crateHits.size + chains.size + ice.size + gold.size + balloons.size + frozenCracked.size + frozenBroken.size)
         val bonusWord = !s.bonusFound && level.bonusWord != null && words.any { it.word == level.bonusWord }
         if (bonusWord) boosters++
         // New power tiles stay on the board (they don't burst).
@@ -398,6 +446,7 @@ class Game private constructor(val level: Level, private val baseDict: Dictionar
             balloons = balloons.toList(), gold = gold, gifts = gifts, themeWords = themeHits, bonusWord = bonusWord,
             bonusMoves = bonusMoves, coins = coins, points = points, meter = meter, boosters = boosters, doubled = doubled,
             powerMade = power, powerFired = fired, powerCleared = blast, twins = twins, revealed = revealed.toList(),
+            frozenCracked = frozenCracked, frozenBroken = frozenBroken,
         )
     }
 
@@ -412,7 +461,9 @@ class Game private constructor(val level: Level, private val baseDict: Dictionar
             twins = st.twins + fx.twins.size,
             mysteries = st.mysteries + fx.revealed.size,
             gold = st.gold + fx.gold.size,
-            crates = st.crates + fx.crateHits.count { it.broken && !it.iron },
+            crates = st.crates + fx.crateHits.count { it.broken && !it.iron && !it.snow },
+            snow = st.snow + fx.crateHits.count { it.broken && it.snow },
+            frozen = st.frozen + fx.frozenBroken.size,
             ironCrates = st.ironCrates + fx.crateHits.count { it.broken && it.iron },
             ice = st.ice + fx.iceMelted.size,
             chains = st.chains + fx.chainsBroken.size,
@@ -429,6 +480,7 @@ class Game private constructor(val level: Level, private val baseDict: Dictionar
         for (p in fx.chainsBroken) if (p !in fx.cleared) b = b.with(p, b[p].copy(kind = TileKind.NORMAL))
         for (p in fx.iceMelted) if (p !in fx.cleared) b = b.with(p, b[p].copy(kind = TileKind.NORMAL, hp = 0))
         for (p in fx.iceCracked) b = b.with(p, b[p].copy(hp = b[p].hp - 1))
+        for (p in fx.frozenCracked) if (p !in fx.cleared) b = b.with(p, b[p].copy(hp = 1))
         for (p in fx.balloons) if (p !in fx.cleared) b = b.with(p, b[p].copy(kind = TileKind.NORMAL))
         for ((p, hp) in fx.powerMade) b = b.with(p, b[p].copy(kind = TileKind.POWER, hp = hp, locked = false))
         for (p in fx.revealed) if (p !in fx.cleared) b = b.with(p, b[p].copy(kind = TileKind.NORMAL))
@@ -548,6 +600,7 @@ class Game private constructor(val level: Level, private val baseDict: Dictionar
                 !ok(a) -> null
                 bd[a!!].isGold || bd[a].isBuddy -> null // gold is collected with words (or the Magnet), friends can't be smashed
                 bd[a].isIce && bd[a].hp >= 2 -> apply(bd, Effects(iceCracked = listOf(a)))
+                bd[a].isFrozen -> smash(setOf(a), fullBreak = false)
                 else -> smash(setOf(a), fullBreak = false)
             }
             Booster.TREASURE_FINDER -> {
@@ -563,7 +616,7 @@ class Game private constructor(val level: Level, private val baseDict: Dictionar
                 if (!ok(a)) null else {
                     val t = bd[a!!]
                     when {
-                        t.isCrate -> smash(setOf(a), fullBreak = true)
+                        t.isCrate || t.isFrozen -> smash(setOf(a), fullBreak = true)
                         t.isIce || t.isChain -> apply(bd, Effects(iceMelted = if (t.isIce) listOf(a) else emptyList(), chainsBroken = if (t.isChain) listOf(a) else emptyList(), points = 20))
                         t.isBalloon -> apply(bd, Effects(balloons = listOf(a), points = 20))
                         else -> null
@@ -850,7 +903,7 @@ class Game private constructor(val level: Level, private val baseDict: Dictionar
                 cells.all { bd.contains(it) && bd[it].movable } && bestSpin(bd, cells) != null
             }.toSet()
             Aim.TILE -> all.filter { !bd[it].isGold && !bd[it].isBuddy }.toSet()
-            Aim.OBSTACLE -> all.filter { bd[it].isCrate || bd[it].isIce || bd[it].isChain || bd[it].isBalloon }.toSet()
+            Aim.OBSTACLE -> all.filter { bd[it].isCrate || bd[it].isIce || bd[it].isChain || bd[it].isBalloon || bd[it].isFrozen }.toSet()
             Aim.GOLD -> all.filter { bd[it].isGold }.toSet()
         }.filter { bd.contains(it) }.toSet()
     }
@@ -871,7 +924,7 @@ class Game private constructor(val level: Level, private val baseDict: Dictionar
         Booster.JOKER -> board.positions().filter { board[it].movable }.maxByOrNull { p ->
             WordFinder.wordsThrough(board.with(p, board[p].copy(letter = JOKER_CHAR, kind = TileKind.JOKER)), listOf(p), dict).sumOf { it.length }
         }
-        Booster.AXE -> board.positions().firstOrNull { board[it].isCrate || board[it].isIce || board[it].isChain } ?: board.positions().firstOrNull { board[it].isBalloon }
+        Booster.AXE -> board.positions().firstOrNull { board[it].isCrate || board[it].isIce || board[it].isChain || board[it].isFrozen } ?: board.positions().firstOrNull { board[it].isBalloon }
         Booster.MAGNET -> board.positions().firstOrNull { board[it].isGold }
         else -> null
     }
@@ -905,6 +958,8 @@ class Game private constructor(val level: Level, private val baseDict: Dictionar
         var gain = 0.0
         for (t in level.targets) gain += (minOf(t.count, t.progress(after)) - minOf(t.count, t.progress(s.stats))) * 10.0
         gain += fx.bonusMoves * 4.0
+        // Cracking a frozen tile is half way to breaking it.
+        if (level.targets.any { it is Objective.Frozen && !it.done(s.stats) }) gain += fx.frozenCracked.size * 5.0
         gain += words.sumOf { it.length } * 0.5
         // An ice swap costs an extra move.
         if (board.swapCost(a, b) > 1) gain -= 3.0
@@ -938,6 +993,8 @@ class Game private constructor(val level: Level, private val baseDict: Dictionar
         const val LEFTOVER_COINS_MAX = 10
         /** The boss attacks after every this many swaps. */
         const val BOSS_EVERY = 4
+        /** Frozen Peaks: at most this many frozen tiles on the board before the Yeti King freezes more. */
+        const val MAX_YETI_FROZEN = 6
         const val METER_SIZE = 8
         /** Power tiles start here (never in the first tutorials). */
         const val POWER_FROM_LEVEL = 4
@@ -956,7 +1013,8 @@ class Game private constructor(val level: Level, private val baseDict: Dictionar
             // Give each crate its prize.
             var i = 0
             for (p in b.positions()) if (b[p].isCrate) {
-                val prize = level.cratePrizes.getOrNull(i++) ?: Prize(PrizeKind.COINS, 5)
+                // Snow piles always hide coins (and don't use up the crate prizes).
+                val prize = if (b[p].snow) Prize(PrizeKind.COINS, 5) else level.cratePrizes.getOrNull(i++) ?: Prize(PrizeKind.COINS, 5)
                 b = b.with(p, b[p].copy(prize = prize))
             }
             return b

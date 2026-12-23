@@ -32,6 +32,9 @@ data class Recipe(
     /** x2 tiles and mystery tiles (new in Update 1). */
     val twins: Int = 0,
     val mysteries: Int = 0,
+    /** Frozen Peaks (Update 1.6): frozen tiles (2 words each) and snow piles (hide coins). */
+    val frozen: Int = 0,
+    val snow: Int = 0,
     val feature: Feature? = null,
     val boss: Boolean = false,
     val bonus: Boolean = false,
@@ -44,7 +47,7 @@ data class Recipe(
 )
 
 /** What was placed on a board, so targets can count it. */
-data class Placed(val crates: Int, val ice: Int, val chains: Int, val gold: Int, val buddies: Int = 0, val balloons: Int = 0, val chests: Int = 0, val ironCrates: Int = 0, val twins: Int = 0, val mysteries: Int = 0)
+data class Placed(val crates: Int, val ice: Int, val chains: Int, val gold: Int, val buddies: Int = 0, val balloons: Int = 0, val chests: Int = 0, val ironCrates: Int = 0, val twins: Int = 0, val mysteries: Int = 0, val frozen: Int = 0, val snow: Int = 0)
 
 private fun words(n: Int): (Placed) -> List<Objective> = { listOf(Objective.Words(n)) }
 
@@ -95,6 +98,8 @@ private fun B(p: Placed) = Objective.Balloons(p.balloons)
 private fun T(p: Placed) = Objective.Treasure(p.chests)
 private fun TW(p: Placed) = Objective.Twins(p.twins)
 private fun M(p: Placed) = Objective.Mystery(p.mysteries)
+private fun FZ(p: Placed) = Objective.Frozen(p.frozen)
+private fun SN(p: Placed) = Objective.Snow(p.snow)
 
 /**
  * 50 levels in 5 worlds of 10. A boss closes every world. A theme level comes every 4 or 5 levels.
@@ -156,6 +161,27 @@ val RECIPES: List<Recipe> = listOf(
     Recipe(48, 8, 5, { p -> listOf(T(p), R(p), Objective.LongWords(2)) }, chests = 2, buddies = 2, giftRate = 0.04, bonus = true, casual = HARD),
     Recipe(49, 8, 5, { p -> listOf(Objective.Theme("Fruits", 1), B(p)) }, balloons = 5, giftRate = 0.04, bonus = true, casual = HARD),
     Recipe(50, 8, 6, { p -> listOf(R(p), T(p), C(p), IC(p)) }, buddies = 3, chests = 2, crates = 3, strongCrates = 2, feature = Feature.BOSS, boss = true, giftRate = 0.04, bonus = true, casual = BOSS),
+    // Frozen Peaks (Update 1.6), Levels 51-70: frozen tiles and snow piles. Frost Yeti (mini-boss) at 60, Yeti King at 70.
+    Recipe(51, 8, 5, { p -> listOf(FZ(p)) }, frozen = 4, feature = Feature.FROZEN, giftRate = 0.04, bonus = true, casual = MEDIUM),
+    Recipe(52, 8, 5, { p -> listOf(Objective.Theme("Nature", 2), FZ(p)) }, frozen = 3, giftRate = 0.04, bonus = true, casual = HARD),
+    Recipe(53, 8, 5, { p -> listOf(SN(p)) }, snow = 5, feature = Feature.SNOW, giftRate = 0.04, bonus = true, casual = MEDIUM),
+    Recipe(54, 8, 5, { p -> listOf(SN(p), G(p)) }, snow = 4, gold = 3, giftRate = 0.04, bonus = true, casual = HARD),
+    Recipe(55, 8, 5, { p -> listOf(FZ(p), Objective.LongWords(3)) }, frozen = 3, giftRate = 0.04, bonus = true, casual = HARD),
+    Recipe(56, 8, 5, { p -> listOf(R(p), SN(p)) }, buddies = 2, snow = 4, giftRate = 0.04, bonus = true, casual = HARD),
+    Recipe(57, 8, 5, { p -> listOf(Objective.Spell("ICE"), FZ(p)) }, plant = "ICE", frozen = 3, giftRate = 0.04, bonus = true, casual = SPELL),
+    Recipe(58, 8, 5, { p -> listOf(B(p), FZ(p)) }, balloons = 4, frozen = 3, giftRate = 0.04, bonus = true, casual = HARD),
+    Recipe(59, 8, 5, { p -> listOf(T(p), SN(p)) }, chests = 2, snow = 4, giftRate = 0.04, bonus = true, casual = HARD),
+    Recipe(60, 8, 6, { p -> listOf(FZ(p), SN(p), C(p)) }, frozen = 3, snow = 3, crates = 3, feature = Feature.BOSS, boss = true, giftRate = 0.04, bonus = true, casual = BOSS),
+    Recipe(61, 8, 5, { p -> listOf(FZ(p), CH(p)) }, frozen = 3, chains = 3, giftRate = 0.04, bonus = true, casual = HARD),
+    Recipe(62, 8, 5, { p -> listOf(SN(p), Objective.Letter('O', 5)) }, snow = 4, giftRate = 0.04, bonus = true, casual = HARD),
+    Recipe(63, 8, 5, { p -> listOf(Objective.Theme("Animals", 2), FZ(p)) }, frozen = 3, giftRate = 0.04, bonus = true, casual = HARD),
+    Recipe(64, 8, 5, { p -> listOf(T(p), SN(p), FZ(p)) }, chests = 1, snow = 3, frozen = 2, giftRate = 0.04, bonus = true, casual = HARD),
+    Recipe(65, 8, 5, { p -> listOf(Objective.Words(8), SN(p)) }, snow = 3, giftRate = 0.04, bonus = true, casual = BREATHER),
+    Recipe(66, 8, 5, { p -> listOf(R(p), FZ(p)) }, buddies = 2, frozen = 3, giftRate = 0.04, bonus = true, casual = HARD),
+    Recipe(67, 8, 5, { p -> listOf(B(p), SN(p), G(p)) }, balloons = 3, snow = 3, gold = 3, giftRate = 0.04, bonus = true, casual = HARD),
+    Recipe(68, 8, 5, { p -> listOf(M(p), FZ(p)) }, mysteries = 3, frozen = 3, giftRate = 0.04, bonus = true, casual = HARD),
+    Recipe(69, 8, 5, { p -> listOf(Objective.Theme("Colours", 1), SN(p), FZ(p)) }, snow = 3, frozen = 2, giftRate = 0.04, bonus = true, casual = HARD),
+    Recipe(70, 8, 6, { p -> listOf(FZ(p), SN(p), IC(p), R(p)) }, frozen = 4, snow = 3, strongCrates = 2, buddies = 2, feature = Feature.BOSS, boss = true, giftRate = 0.04, bonus = true, casual = BOSS),
 )
 
 val BONUS_WORDS = listOf(
@@ -175,7 +201,8 @@ fun main(args: Array<String>) {
     val from = if (args.firstOrNull() == "from") args.getOrNull(1)?.toIntOrNull() else null
     val onlySet = if (from == null) args.mapNotNull { it.toIntOrNull() }.toSet() else emptySet()
     val only = onlySet.firstOrNull()
-    val done = Levels.all.associateBy { it.number }.toMutableMap()
+    // Keep the made levels as made (Levels.all has the 21+ "harder" change on top, which must not be written back).
+    val done = GeneratedLevels.all.associateBy { it.number }.toMutableMap()
     for (recipe in RECIPES) {
         val keep = (onlySet.isNotEmpty() && recipe.number !in onlySet) || (from != null && recipe.number < from)
         if (keep && done[recipe.number] != null) continue
@@ -257,6 +284,12 @@ fun randomLayout(recipe: Recipe, rng: Rng, dict: Dictionary): Layout? {
             sand[p.row][p.col] = 't'; sand[p.row][p.col + 1] = 't'; chests++
         }
     }
+    // Snow piles: scattered in the upper half (they fall like crates).
+    repeat(recipe.snow) {
+        val spots = free.filter { it.row <= rows / 2 }.ifEmpty { free }
+        if (spots.isNotEmpty()) { val p = spots[rng.nextInt(spots.size)]; grid[p.row][p.col] = SNOW_CHAR; free.remove(p) }
+    }
+    mark(recipe.frozen, 'f')
     mark(recipe.ice, 'i')
     mark(recipe.chains, 'c')
     mark(recipe.gold, 'g')
@@ -271,7 +304,7 @@ fun randomLayout(recipe: Recipe, rng: Rng, dict: Dictionary): Layout? {
         val words = WordFinder.findAll(Board.fromRows(rowsNow, IdCounter(), marks.map { String(it) }), dict)
         if (words.isEmpty()) {
             return Layout(
-                rowsNow, marks.map { String(it) }, Placed(recipe.crates, recipe.ice, recipe.chains, recipe.gold, buddies, recipe.balloons, chests, recipe.strongCrates, recipe.twins, recipe.mysteries),
+                rowsNow, marks.map { String(it) }, Placed(recipe.crates, recipe.ice, recipe.chains, recipe.gold, buddies, recipe.balloons, chests, recipe.strongCrates, recipe.twins, recipe.mysteries, recipe.frozen, recipe.snow),
                 if (chests > 0) sand.map { String(it) } else null,
             )
         }
@@ -397,6 +430,8 @@ fun targetCode(t: Objective): String = when (t) {
     is Objective.Treasure -> "Objective.Treasure(${t.count})"
     is Objective.Twins -> "Objective.Twins(${t.count})"
     is Objective.Mystery -> "Objective.Mystery(${t.count})"
+    is Objective.Frozen -> "Objective.Frozen(${t.count})"
+    is Objective.Snow -> "Objective.Snow(${t.count})"
 }
 
 fun write(levels: List<Level>) {

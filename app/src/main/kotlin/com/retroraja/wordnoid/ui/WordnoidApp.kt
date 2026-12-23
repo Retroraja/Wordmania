@@ -121,7 +121,7 @@ fun WordnoidApp() {
     /** A story moment the first time only (the land prize is given inside). */
     fun storyOr(land: Int, part: String, then: Screen): Screen = if (!progress.seen(Story.seenKey(land, part))) Screen.Story(land, part, then) else then
     /** The first level of a new land starts with that land's story intro. */
-    fun startLevel(n: Int): Screen = if ((n - 1) % 10 == 0) storyOr((n - 1) / 10, "intro", Screen.Start(n)) else Screen.Start(n)
+    fun startLevel(n: Int): Screen = storyIntroLand(n)?.let { storyOr(it, "intro", Screen.Start(n)) } ?: Screen.Start(n)
     fun levelScreen(n: Int): Screen = Screen.World(((n - 1) / 10).coerceIn(0, WORLDS.size - 1))
 
     // 3D scenes live behind only these screens; everywhere else the 3D layer is just for effects.
@@ -227,7 +227,8 @@ fun WordnoidApp() {
                         onTown = {
                             // The "boss beaten" story only after a win (not when leaving a boss level from the pause menu).
                             val won = progress.unlocked > s.level
-                            screen = if (level.boss && won) storyOr((s.level - 1) / 10, "boss", Screen.Town) else Screen.Town
+                            val bossLand = if (level.boss && won) storyBossLand(s.level) else null
+                            screen = if (bossLand != null) storyOr(bossLand, "boss", Screen.Town) else Screen.Town
                             if (level.boss && won) askReview(activity, progress)
                         },
                         onRestart = { screen = Screen.Start(s.level) },
@@ -250,7 +251,7 @@ fun WordnoidApp() {
                                 progress.buildSkips = 0
                                 arrival = TownArrival(s.level, 0, 0)
                                 screen = Screen.Town
-                            } else screen = if (level.boss) storyOr(w, "boss", to) else to
+                            } else screen = storyBossLand(s.level)?.takeIf { level.boss }?.let { storyOr(it, "boss", to) } ?: to
                         },
                         onAutoTown = { coins, bricks -> arrival = TownArrival(s.level, coins, bricks); screen = Screen.Town },
                     )

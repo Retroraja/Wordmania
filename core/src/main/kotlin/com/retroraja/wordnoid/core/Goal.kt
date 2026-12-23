@@ -15,6 +15,9 @@ data class Stats(
     val treasures: Int = 0,
     val twins: Int = 0,
     val mysteries: Int = 0,
+    /** Frozen Peaks (Update 1.6): frozen tiles broken and snow piles cleared. */
+    val frozen: Int = 0,
+    val snow: Int = 0,
 ) {
     fun letter(c: Char): Int = letters[c] ?: 0
 }
@@ -131,6 +134,20 @@ sealed class Objective {
         override val text get() = "Reveal $count mystery tiles (make a word beside them)"
     }
 
+    data class Frozen(override val count: Int) : Objective() {
+        override fun progress(s: Stats) = s.frozen
+        override val label get() = "Frozen tiles"
+        override val icon get() = "❄️"
+        override val text get() = "Break $count frozen tiles (use each one in 2 words)"
+    }
+
+    data class Snow(override val count: Int) : Objective() {
+        override fun progress(s: Stats) = s.snow
+        override val label get() = "Snow piles"
+        override val icon get() = "⛄"
+        override val text get() = "Clear $count snow piles (make a word next to them)"
+    }
+
     data class Treasure(override val count: Int) : Objective() {
         override fun progress(s: Stats) = s.treasures
         override val label get() = "Treasure"
@@ -158,6 +175,8 @@ enum class Feature(val title: String, val text: String) {
     BALLOONS("Balloons", "Make a word right next to a balloon (above, below or beside) to pop it."),
     TWIN("Double tiles", "Pink tiles with a x2 badge are double tiles. Use one in a word: that word counts twice for your goals!"),
     MYSTERY("Mystery tiles", "A ? tile hides a letter. Make a word right beside it to reveal the letter, then use it!"),
+    FROZEN("Frozen tiles", "A frozen letter can't be moved. Use it in a word to crack the ice, then use it in a second word to break it free."),
+    SNOW("Snow piles", "Snow piles hide coins! Make a word right next to a pile (above, below or beside) to clear it."),
     TREASURE("Hidden treasure", "A treasure chest is hidden under the sandy tiles. Use those tiles in words to dig it out. Treasure Finder digs it out at once!"),
 }
 
@@ -169,7 +188,7 @@ data class Level(
     val moves: Int,
     val targets: List<Objective>,
     val start: List<String>,
-    /** Same shape as [start]: '.' plain, 'g' gold, 'i' ice, 'c' chain, 'p' gift, 'b' balloon. */
+    /** Same shape as [start]: '.' plain, 'g' gold, 'i' ice, 'c' chain, 'p' gift, 'b' balloon, 'f' frozen. */
     val marks: List<String>? = null,
     /** Same shape as [start]: 't' marks sand cells hiding treasure (each connected group is one chest). */
     val treasure: List<String>? = null,

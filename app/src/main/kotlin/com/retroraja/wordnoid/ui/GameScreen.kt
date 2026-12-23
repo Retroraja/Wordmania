@@ -84,6 +84,7 @@ fun GameScreen(
     var paused by remember { mutableStateOf(false) }
     var more by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { if (intro == null && help == null) c.begin() }
+    LiteFrameWatch()
     LaunchedEffect(Unit) { if (bonus > 0) c.toast("+3 bonus moves to help you!", Offset(400f, 300f), Palette.green, big = true) }
 
     // 3D layer: on top of the game; the boss peeks over the board; hidden behind cards and dialogs.
@@ -297,20 +298,23 @@ private fun GoalRow(o: Objective, c: GameController) {
             .onGloballyPositioned { if (o is Objective.Gold) c.goalAnchor = it.positionInRoot() + Offset(20f, it.size.height / 2f) },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (o is Objective.Letter) Tile3D(com.retroraja.wordnoid.core.Tile(0, o.letter), 20.dp)
-            else if (o is Objective.Rescue) Tiko(Modifier.size(20.dp), color = PINK_TIKO, hat = false, letter = null)
-            else if (o is Objective.Gold) Tile3D(com.retroraja.wordnoid.core.Tile(0, 'G', kind = com.retroraja.wordnoid.core.TileKind.GOLD), 20.dp)
+            // 1.6: bigger, clearer goal text and pictures (players said the goal was hard to read).
+            if (o is Objective.Letter) Tile3D(com.retroraja.wordnoid.core.Tile(0, o.letter), 26.dp)
+            else if (o is Objective.Rescue) Tiko(Modifier.size(26.dp), color = PINK_TIKO, hat = false, letter = null)
+            else if (o is Objective.Gold) Tile3D(com.retroraja.wordnoid.core.Tile(0, 'G', kind = com.retroraja.wordnoid.core.TileKind.GOLD), 26.dp)
             // Update 1.3: a picture of the pink x2 tile, so "double tiles" is easy to spot on the board.
-            else if (o is Objective.Twins) Tile3D(com.retroraja.wordnoid.core.Tile(0, 'A', kind = com.retroraja.wordnoid.core.TileKind.TWIN), 20.dp)
-            else Text(o.icon, fontSize = 15.sp)
-            Text(BlockStyle.words(o.text) + if (theme != null) " ⓘ" else "", Modifier.weight(1f).padding(start = 5.dp), fontSize = 11.sp, color = Look.skin.ink, fontWeight = Heavy, lineHeight = 12.sp, maxLines = 3)
-            if (done) Text("✅", fontSize = 13.sp)
+            else if (o is Objective.Twins) Tile3D(com.retroraja.wordnoid.core.Tile(0, 'A', kind = com.retroraja.wordnoid.core.TileKind.TWIN), 26.dp)
+            else if (o is Objective.Frozen) Tile3D(com.retroraja.wordnoid.core.Tile(0, 'A', kind = com.retroraja.wordnoid.core.TileKind.FROZEN, hp = 2), 26.dp)
+            else if (o is Objective.Snow) Tile3D(com.retroraja.wordnoid.core.Tile(0, '#', kind = com.retroraja.wordnoid.core.TileKind.CRATE, hp = 1, snow = true), 26.dp)
+            else Text(o.icon, fontSize = 20.sp)
+            Text(BlockStyle.words(o.text) + if (theme != null) " ⓘ" else "", Modifier.weight(1f).padding(start = 6.dp), fontSize = 14.sp, color = Look.skin.ink, fontWeight = Heavy, lineHeight = 16.sp, maxLines = 3)
+            if (done) Text("✅", fontSize = 16.sp)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f).height(7.dp).background(Look.skin.ink.copy(alpha = 0.18f), RoundedCornerShape(4.dp))) {
-                Box(Modifier.fillMaxWidth(frac.coerceIn(0f, 1f)).fillMaxHeight().background(if (done) Palette.green else Look.skin.accent, RoundedCornerShape(4.dp)))
+            Box(Modifier.weight(1f).height(10.dp).background(Look.skin.ink.copy(alpha = 0.18f), RoundedCornerShape(5.dp))) {
+                Box(Modifier.fillMaxWidth(frac.coerceIn(0f, 1f)).fillMaxHeight().background(if (done) Palette.green else Look.skin.accent, RoundedCornerShape(5.dp)))
             }
-            Text(" $have/${o.count}", fontSize = 11.sp, color = Look.skin.ink, fontWeight = Heavy)
+            Text(" $have/${o.count}", fontFamily = ArcadeFont, fontSize = 15.sp, color = Look.skin.ink)
         }
     }
 }

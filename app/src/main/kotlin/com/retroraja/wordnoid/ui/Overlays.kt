@@ -505,6 +505,9 @@ fun WinDialog(c: GameController, activity: Activity, onNext: () -> Unit, onTown:
                 @Suppress("UNUSED_VARIABLE") val v = c.progress.version
                 if (canBuildNow(c.progress)) BuildReadyButton(c.progress) { sounds.play("pop"); TownNav.openBuild = true; onTown() }
                 else ArcadeButton("🏠 Town", color = Palette.slate, textSize = 20.sp, onClick = { sounds.play("pop"); onTown() })
+                // 1.6: watch an ad after a win to double the coins of this level (once per win).
+                if (c.winCoinsDoubled) Text("🪙 x2 done!", color = Palette.gold, fontSize = 16.sp, fontWeight = Heavy)
+                else if (c.coinsThisLevel > 0) WatchButton("x2 coins", Ads.Spot.DOUBLE_WIN_COINS, activity) { c.doubleWinCoins() }
                 if (!last) ArcadeButton("Next ▶", textSize = 26.sp, modifier = Modifier.scale(glow), onClick = { sounds.play("pop"); onNext() })
             }
         }

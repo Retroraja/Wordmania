@@ -344,7 +344,7 @@ class Progress(context: Context) {
     }
 
     /** A district's big building opens when its boss is beaten (and gives a gift every day after). */
-    fun districtOpen(district: Int): Boolean = unlocked > (district + 1) * 10
+    fun districtOpen(district: Int): Boolean = unlocked > (if (district >= 5) 70 else (district + 1) * 10)
     fun buildingGiftReady(district: Int): Boolean = districtOpen(district) && prefs.getLong("bgift_$district", -1) != today()
     fun claimBuildingGift(district: Int) { prefs.edit().putLong("bgift_$district", today()).apply(); bump() }
 

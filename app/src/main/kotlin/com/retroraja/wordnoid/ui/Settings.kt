@@ -43,13 +43,24 @@ const val PRIVACY_URL = "https://retroraja.in/wordnoid-word-game/#privacy"
 fun SettingsScreen(progress: Progress, sounds: SoundFx, onBack: () -> Unit, onHowToPlay: () -> Unit) {
     val context = LocalContext.current
     val activity = context as Activity
-    LivingBackground(progress.unlocked.coerceAtMost(50)) {
+    LivingBackground(progress.unlocked.coerceAtMost(com.retroraja.wordnoid.core.Levels.all.size)) {
         Column(Modifier.fillMaxSize().padding(10.dp)) {
             ScreenTop("⚙ Settings", progress, onBack)
             Row(Modifier.fillMaxSize().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f).arcadePanel().padding(14.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     ArcadeText("Sound and play", 18.sp, Palette.gold)
                     SettingsToggles(progress)
+                    // 1.6 Lite mode: flat tiles and lighter effects for slow phones. Auto turns on by itself when needed.
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("🐢 Lite mode", color = Color.White, fontSize = 15.sp, fontWeight = Heavy, modifier = Modifier.weight(1f))
+                        for ((m, label) in listOf(Lite.AUTO to "Auto", Lite.ON to "On", Lite.OFF to "Off")) {
+                            val sel = Lite.mode == m
+                            Text(label, color = if (sel) Palette.royalDeep else Color.White, fontSize = 14.sp, fontWeight = Heavy,
+                                modifier = Modifier.background(if (sel) Palette.gold else Color(0x33FFFFFF), RoundedCornerShape(10.dp))
+                                    .clickable { Lite.choose(m); sounds.play("pop") }.padding(horizontal = 10.dp, vertical = 5.dp))
+                        }
+                    }
+                    Text("Smoother play on slow phones: flat tiles, fewer sparkles. Auto turns it on when needed.", color = Palette.cream, fontSize = 11.sp)
                     ArcadeButton("❓ How to play", color = Palette.royal, textSize = 16.sp, onClick = onHowToPlay)
                     ArcadeButton("⭐ Rate us", color = Palette.purple, textSize = 16.sp) { askReview(activity, progress, force = true) }
                     SuggestWordBox(progress, sounds)
@@ -229,7 +240,7 @@ fun HowToPlayScreen(progress: Progress, onBack: () -> Unit) {
         "⚡" to "Words fill the Power Meter. A full meter gives a mystery booster.",
         "🧱" to "Win levels for Letter Bricks and build up Tiko's Town!",
     )
-    LivingBackground(progress.unlocked.coerceAtMost(50)) {
+    LivingBackground(progress.unlocked.coerceAtMost(com.retroraja.wordnoid.core.Levels.all.size)) {
         Column(Modifier.fillMaxSize().padding(10.dp)) {
             ScreenTop("❓ How to play", progress, onBack)
             Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

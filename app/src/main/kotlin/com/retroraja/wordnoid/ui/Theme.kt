@@ -74,7 +74,19 @@ val WORLDS = listOf(
     World(2, "Fruit Jungle", "🍍", Color(0xFFB8F27A), Color(0xFF1E8F5A), Color(0xFF7BC94A), "Bonkers the Baboon", "🐒", "Jungle Rumble", "Jungle Park", "🌴"),
     World(3, "Cloud Kingdom", "☁️", Color(0xFFCDEBFF), Color(0xFF6F8CFF), Color(0xFFFFFFFF), "Grumble Cloud", "🌩️", "Thunder Tower", "Cloud Hill", "🪁"),
     World(4, "Sunny Galaxy", "🪐", Color(0xFFE6C8FF), Color(0xFF6A4BD8), Color(0xFFB79BFF), "Word Eater", "👾", "The Final Page", "Star Square", "🚀"),
+    // 1.6 Frozen Peaks (Levels 51-70): two islands of 10 levels on the map, one land and one town street.
+    World(5, "Frozen Peaks", "🏔️", Color(0xFFDDF1FF), Color(0xFF4F8FD8), Color(0xFFFFFFFF), "Frost Yeti", "🦍", "Snowball Fight", "Snowy Lane", "🧣"),
+    World(6, "Frozen Peaks", "❄️", Color(0xFFE8F6FF), Color(0xFF3B6FC4), Color(0xFFFFFFFF), "Yeti King", "👑", "The Ice Throne", "Snowy Lane", "🧣"),
 )
+
+/** The land (story + town street) of a map world: Frozen Peaks is 2 map worlds (5 and 6) but 1 land (5). */
+fun landOfWorld(world: Int): Int = if (world >= 5) 5 else world.coerceAtLeast(0)
+/** The boss level that opens a land's big building (Frozen Peaks: the Yeti King at Level 70). */
+fun landBossLevel(land: Int): Int = if (land >= 5) 70 else (land + 1) * 10
+/** The land whose story intro plays before [level] (the first level of a land), or null. */
+fun storyIntroLand(level: Int): Int? = if ((level - 1) % 10 != 0 || level == 61) null else landOfWorld((level - 1) / 10)
+/** The land whose "boss beaten" story plays after [level] (a land's last boss), or null (the Level 60 mini-boss has none). */
+fun storyBossLand(level: Int): Int? = if (level == 60) null else landOfWorld((level - 1) / 10)
 
 fun worldOf(level: Int): World = WORLDS[((level - 1) / 10).coerceIn(0, WORLDS.size - 1)]
 
@@ -101,9 +113,10 @@ fun LivingBackground(level: Int, modifier: Modifier = Modifier, content: @Compos
     val glow by anim.animateFloat(0.55f, 1f, infiniteRepeatable(tween(3_000), RepeatMode.Reverse), label = "glow")
     val motes = remember { List(26) { i -> Triple((i * 0.137f + 0.05f) % 1f, (i * 0.311f + 0.2f) % 1f, 2f + (i % 4) * 1.5f) } }
     Box(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(world.top, world.bottom)))) {
+        val lite = Lite.on
         Canvas(Modifier.fillMaxSize()) {
             val c = Offset(size.width * 0.5f, -size.height * 0.15f)
-            rotate(turn, c) {
+            if (!lite) rotate(turn, c) {
                 for (i in 0 until 12) {
                     val a = Math.toRadians(i * 30.0)
                     val a2 = Math.toRadians(i * 30.0 + 11)
@@ -129,7 +142,7 @@ fun LivingBackground(level: Int, modifier: Modifier = Modifier, content: @Compos
                 close()
             }
             drawPath(hill, world.ground.copy(alpha = 0.75f))
-            for ((x0, y0, r) in motes) {
+            if (!lite) for ((x0, y0, r) in motes) {
                 val y = ((y0 - drift + 1f) % 1f) * size.height * 0.8f
                 val x = x0 * size.width + 14f * sin((drift * 6.28f) + x0 * 10f)
                 drawCircle(Color.White.copy(alpha = 0.25f + 0.3f * glow), r, Offset(x, y))
@@ -164,6 +177,11 @@ private fun DrawScope.drawWorldDecor(world: World, t: Float) {
             val x = ((t + i * 0.21f) % 1.2f) * w - w * 0.1f
             val y = h * (0.12f + (i % 3) * 0.12f)
             for (k in 0..2) drawCircle(Color.White.copy(alpha = 0.7f), 26f + k * 6f, Offset(x + k * 30f, y + (if (k == 1) -12f else 0f)))
+        }
+        5, 6 -> for (i in 0 until 22) { // gently falling snow
+            val x = w * ((i * 0.137f + 0.04f) % 1f) + 12f * sin(t * 9f + i)
+            val y = h * ((t * (0.5f + (i % 4) * 0.15f) + i * 0.17f) % 1f)
+            drawCircle(Color.White.copy(alpha = 0.8f), 3f + (i % 3) * 2f, Offset(x, y))
         }
         else -> for (i in 0 until 20) { // twinkling stars and a ringed planet
             val a = 0.3f + 0.7f * ((sin(t * 20f + i) + 1f) / 2f)
@@ -205,6 +223,9 @@ val SKINS = listOf(
     Skin(Color(0xFFF5FFEC), Color(0xFFD9F5C4), Color(0xFF3DB65A), Color(0xFF1D5E2C), Color(0xFF2E9A48), Color(0xFF4CC26A), Color(0xFF1F8A45), true),
     Skin(Color(0xFFF8FAFF), Color(0xFFDFE7FF), Color(0xFF7C8CFF), Color(0xFF2B3A8F), Color(0xFF5566E0), Color(0xFF7C8CFF), Color(0xFF4252C8), true),
     Skin(Color(0xFF3F2E86), Color(0xFF231758), Color(0xFFB79BFF), Color(0xFFFFFFFF), Color(0xFFFFC93C), Color(0xFF8B6BFF), Color(0xFF4A2EA8), false),
+    // Frozen Peaks: icy white-blue panels, deep blue ink.
+    Skin(Color(0xFFF7FCFF), Color(0xFFD8EEFF), Color(0xFF4FA8E8), Color(0xFF0E3F78), Color(0xFF2A86D6), Color(0xFF3E9BE6), Color(0xFF1F67B8), true),
+    Skin(Color(0xFFF7FCFF), Color(0xFFD8EEFF), Color(0xFF4FA8E8), Color(0xFF0E3F78), Color(0xFF2A86D6), Color(0xFF3E9BE6), Color(0xFF1F67B8), true),
 )
 
 /** Which world's look is showing now. Set by the game, town and map screens. */

@@ -65,6 +65,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         com.retroraja.wordnoid.data.Analytics.start(this)
+        runCatching { com.retroraja.wordnoid.ui.Lite.init(this) }
         hideBars()
         // The app (Compose) and the 3D layer share one frame. The 3D layer sits on top for effects,
         // or underneath for full-screen scenes (town, intro, wheel...) shown through see-through screens.

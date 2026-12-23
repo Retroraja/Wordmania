@@ -85,7 +85,7 @@ object Fx {
             }
         }
         v.addJavascriptInterface(Bridge, "WN")
-        v.loadUrl("file:///android_asset/fx/fx.html" + if (isSlowPhone(v.context)) "?lite=1" else "")
+        v.loadUrl("file:///android_asset/fx/fx.html" + if (Lite.on) "?lite=1" else "")
     }
 
     /**

@@ -8,7 +8,9 @@ const E={lin:k=>k,outCubic:k=>1-Math.pow(1-k,3),inCubic:k=>k*k*k,inQuad:k=>k*k,i
 function tween(dur,fn,o={}){const tw={start:T+(o.delay||0),dur:Math.max(dur,1e-4),fn,ease:o.ease||E.outCubic,done:o.done};tweens.push(tw);return tw}
 function wait(s,f){return tween(1e-4,()=>{},{delay:s,done:f})}
 function runTweens(){const list=tweens.slice();for(const tw of list){if(T<tw.start)continue;const k=Math.min(1,(T-tw.start)/tw.dur);tw.fn(tw.ease(k),k);if(k>=1){const i=tweens.indexOf(tw);if(i>=0)tweens.splice(i,1);tw.done&&tw.done()}}}
-function addPart(obj,parent,o){parent.add(obj);const p=Object.assign({v:new THREE.Vector3(),av:new THREE.Vector3(),g:0,life:1,drag:0,s0:obj.scale.x},o);p.obj=obj;p.parent=parent;p.max=p.life;parts.push(p)}
+/* Lite mode (slow phones): every other particle is skipped. */
+let litePart=0;
+function addPart(obj,parent,o){if(self.LITE_ON&&(++litePart&1))return;parent.add(obj);const p=Object.assign({v:new THREE.Vector3(),av:new THREE.Vector3(),g:0,life:1,drag:0,s0:obj.scale.x},o);p.obj=obj;p.parent=parent;p.max=p.life;parts.push(p)}
 function updParts(dt){for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;if(p.life<=0){p.parent.remove(p.obj);parts.splice(i,1);continue}
   p.v.y-=p.g*dt;if(p.drag)p.v.multiplyScalar(Math.max(0,1-p.drag*dt));p.obj.position.addScaledVector(p.v,dt);
   p.obj.rotation.x+=p.av.x*dt;p.obj.rotation.y+=p.av.y*dt;p.obj.rotation.z+=p.av.z*dt;const k=p.life/p.max;
@@ -149,9 +151,9 @@ function rays(size,col=0xffffff){const m=new THREE.Mesh(new THREE.PlaneGeometry(
 function recolor(g,fromHex,to){const m=std(to,.32);g.traverse(o=>{if(o.isMesh&&o.material.color&&o.material.color.getHex()===fromHex)o.material=m})}
 /** The board boss. kind = the land (0 Professor Scramble, 1 Captain Inkbeard, 2 Bonkers the Baboon, 3 Grumble Cloud, 4 Word Eater):
  *  same rig (body, eyes, mouth, arms, hands) so every boss has the same hit / attack / fall moves, but each land's own look. */
-const BOSS_SKIN=['#8a4dff','#e04f6a','#8a5a3a','#7d8494','#8e3bc4'],BOSS_BELLY=['#c9adff','#ff9aa8','#f2c9a0','#c3c8d4','#b56be0'];
-function makeBoss(kind){kind=(kind|0)%5;const g=new THREE.Group(),bod=new THREE.Group();g.add(bod);
-  const skin=new THREE.MeshStandardMaterial({color:BOSS_SKIN[kind],roughness:kind===3?.95:kind===4?.18:.45}),belly=std(BOSS_BELLY[kind],.6),white=std('#ffffff',.25),black=std('#15102a',.3),horn=std('#ffb020',.35,.1),dark=std('#3a1478',.5);
+const BOSS_SKIN=['#8a4dff','#e04f6a','#8a5a3a','#7d8494','#8e3bc4','#eef6ff','#e2efff'],BOSS_BELLY=['#c9adff','#ff9aa8','#f2c9a0','#c3c8d4','#b56be0','#9fd3ff','#8cc4f5'];
+function makeBoss(kind){kind=(kind|0)%7;const g=new THREE.Group(),bod=new THREE.Group();g.add(bod);
+  const skin=new THREE.MeshStandardMaterial({color:BOSS_SKIN[kind],roughness:kind===3||kind>=5?.95:kind===4?.18:.45}),belly=std(BOSS_BELLY[kind],.6),white=std('#ffffff',.25),black=std('#15102a',.3),horn=std('#ffb020',.35,.1),dark=std('#3a1478',.5);
   const body=new THREE.Mesh(new THREE.SphereGeometry(1.7,40,30),skin);body.scale.set(1.15,1.05,.8);body.position.y=1.9;bod.add(body);
   const bl=new THREE.Mesh(new THREE.SphereGeometry(1.1,30,20),belly);bl.scale.set(1,.8,.45);bl.position.set(0,1.0,.95);bod.add(bl);
   const eyes=[],pupils=[],xs=[];
@@ -193,6 +195,13 @@ function makeBoss(kind){kind=(kind|0)%5;const g=new THREE.Group(),bod=new THREE.
     for(let i=0;i<3;i++){const f=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.4,10),skin);f.position.set((i-1)*.26,-.28,.32);f.rotation.x=.5;h.add(f);
       const nail=new THREE.Mesh(new THREE.ConeGeometry(.07,.14,8),white);nail.position.set((i-1)*.26,-.52,.42);nail.rotation.x=Math.PI;h.add(nail)}return h});
   rich(g);hands.forEach(rich);arms.forEach(a=>Object.values(a).forEach(m=>m.castShadow=true));
+  if(kind>=5){// Frost Yeti (5) and the Yeti King (6): white shaggy fur, a pale blue face, curly horns; the King wears a gold crown.
+    const face=std('#bfe3ff',.6);const fp=new THREE.Mesh(new THREE.SphereGeometry(.95,24,18),face);fp.scale.set(1.35,.85,.45);fp.position.set(0,2.35,.92);bod.add(fp);
+    const hornM=std('#9fb6d6',.5,.1);for(const s of[-1,1]){const hn=new THREE.Mesh(new THREE.TorusGeometry(.42,.14,10,20,Math.PI*1.2),hornM);hn.position.set(s*1.35,3.45,.1);hn.rotation.set(0,s>0?0:Math.PI,s*.4);bod.add(hn)}
+    for(let i=0;i<14;i++){const a=i/14*Math.PI*2;const tuft=new THREE.Mesh(new THREE.SphereGeometry(.34+(i%3)*.08,12,10),skin);tuft.position.set(Math.cos(a)*1.85,1.9+Math.sin(a)*1.7,-.15);bod.add(tuft)}
+    if(kind===6){const gold=std('#ffc93c',.25,.6);const band=new THREE.Mesh(new THREE.CylinderGeometry(.85,.9,.35,20),gold);band.position.y=3.85;bod.add(band);
+      for(let i=0;i<5;i++){const a=i/5*Math.PI*2;const pt=new THREE.Mesh(new THREE.ConeGeometry(.17,.5,8),gold);pt.position.set(Math.cos(a)*.78,4.25,Math.sin(a)*.78);bod.add(pt);
+        const gem=new THREE.Mesh(new THREE.SphereGeometry(.09,8,6),std(['#e5333d','#2a8fe0','#39b86a','#b48cff','#ff9a3c'][i],.2));gem.position.set(Math.cos(a)*.9,3.85,Math.sin(a)*.9);bod.add(gem)}}}
   if(kind===4)mouth.scale.set(1.5,1.3,1);
   return{g,bod,eyes,pupils,xs,mouth,hands,arms,sh,skin,skinHex:BOSS_SKIN[kind].slice(1)}}
 function placeSeg(m,a,b){const d=b.clone().sub(a),L=d.length();m.position.copy(a).add(b).multiplyScalar(.5);m.scale.set(1,L,1);m.quaternion.setFromUnitVectors(v3(0,1,0),d.normalize())}

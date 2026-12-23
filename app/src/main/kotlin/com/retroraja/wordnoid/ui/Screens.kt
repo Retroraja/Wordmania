@@ -192,7 +192,7 @@ fun ShopScreen(progress: Progress, sounds: SoundFx, onBack: () -> Unit) {
     // 3D (as the approved preview): coins fly from the coin box to the booster, then the tool jumps into the shopping bag.
     val itemAt = remember { HashMap<Booster, androidx.compose.ui.geometry.Offset>() }
     DisposableEffect(Unit) { if (Fx.ok) Fx.call("unit", Fx.obj("u" to 48.0)); onDispose { Fx.call("shopHide") } }
-    LivingBackground(progress.unlocked.coerceAtMost(50)) {
+    LivingBackground(progress.unlocked.coerceAtMost(com.retroraja.wordnoid.core.Levels.all.size)) {
         if (Fx.ok) {
             var sent by remember { mutableStateOf(false) }
             Box(Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = 8.dp).size(96.dp).onGloballyPositioned { co ->
@@ -276,7 +276,7 @@ fun ShopScreen(progress: Progress, sounds: SoundFx, onBack: () -> Unit) {
 @Composable
 fun WordbookScreen(progress: Progress, onBack: () -> Unit) {
     val words = remember { progress.wordbook() }
-    LivingBackground(progress.unlocked.coerceAtMost(50)) {
+    LivingBackground(progress.unlocked.coerceAtMost(com.retroraja.wordnoid.core.Levels.all.size)) {
         Column(Modifier.fillMaxSize().padding(10.dp)) {
             ScreenTop("📖 Wordbook: ${words.size} words", progress, onBack)
             Spacer(Modifier.height(6.dp))
@@ -295,7 +295,7 @@ fun WordbookScreen(progress: Progress, onBack: () -> Unit) {
 /** All boosters with what they do. Locked ones show the level that unlocks them. */
 @Composable
 fun BoostersGuide(progress: Progress, onBack: () -> Unit) {
-    LivingBackground(progress.unlocked.coerceAtMost(50)) {
+    LivingBackground(progress.unlocked.coerceAtMost(com.retroraja.wordnoid.core.Levels.all.size)) {
         Column(Modifier.fillMaxSize().padding(10.dp)) {
             ScreenTop("🎒 Boosters", progress, onBack)
             Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

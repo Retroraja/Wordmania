@@ -23,8 +23,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // Play needs a bigger number for every upload: the CI run number (+100 so it is above all old test builds).
-        versionCode = 194
-        versionName = "1.5.94" // 1.5: Select + Match (tap letters, MATCH), fewer boosters, smoother on slow phones
+        versionCode = 195
+        versionName = "1.6.95" // 1.6: Frozen Peaks L51-70, 2 new mini games, lite mode. 1.5: Select + Match (tap letters, MATCH), fewer boosters, smoother on slow phones
     }
 
     signingConfigs {

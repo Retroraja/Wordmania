@@ -9,7 +9,7 @@ const canvas=$('#gl');
 let renderer=null;
 /* Lite mode (1.5, for slower phones such as the Oppo A48): normal sharpness instead of double, no soft shadows,
  * no smoothing, and at most 30 frames a second, so the 3D layer never slows the game down. */
-const LITE=/[?&]lite=1/.test(location.search);
+const LITE=/[?&]lite=1/.test(location.search);self.LITE_ON=LITE;
 try{renderer=new THREE.WebGLRenderer({canvas,antialias:!LITE,alpha:true,preserveDrawingBuffer:false,powerPreference:LITE?'low-power':'default'})}catch(e){renderer=null}
 if(renderer){renderer.setPixelRatio(LITE?Math.min(window.devicePixelRatio||1,1):Math.min(window.devicePixelRatio||1,2));renderer.shadowMap.enabled=!LITE;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.localClippingEnabled=true;renderer.autoClear=false;renderer.setClearColor(0x000000,0)}
@@ -430,11 +430,11 @@ function bossHit(o){const b=boss;if(!b)return;const from=P(o.x,o.y,1);const pr=s
 /** The boss leans in and throws a box (or freezes a tile) at a cell. */
 function bossAttack(o){const b=boss;if(!b)return;b.state='attack';b.stT=T;b.grin=1;const h=b.BS.hands[1],gp=h.userData.grip.clone(),up=gp.clone().add(v3(-.8*b.sc,2.8*b.sc,-1.2*b.sc));
   b.armT=gp.clone();tween(.4,(e,k)=>{b.armT.copy(gp).lerp(up,e);b.armT.y+=Math.sin(k*Math.PI)*.4*b.sc},{ease:E.outBack});
-  const obj=o.freeze?new THREE.Mesh(geo.ice||(geo.ice=tileGeo(1.1,1.1,.5,.2,.06)),new THREE.MeshStandardMaterial({color:'#bdf0ff',transparent:true,opacity:.6,roughness:.05,emissive:'#4aa8d0',emissiveIntensity:.5})):crate();obj.scale.setScalar(.01);add(obj);
+  const obj=o.snow?new THREE.Mesh(geo.snowball||(geo.snowball=new THREE.SphereGeometry(.55,20,14)),std('#ffffff',.9)):o.freeze?new THREE.Mesh(geo.ice||(geo.ice=tileGeo(1.1,1.1,.5,.2,.06)),new THREE.MeshStandardMaterial({color:'#bdf0ff',transparent:true,opacity:.6,roughness:.05,emissive:'#4aa8d0',emissiveIntensity:.5})):crate();obj.scale.setScalar(.01);add(obj);
   tween(.6,e=>{obj.scale.setScalar(Math.max(.01,e*.9));obj.position.copy(h.position).add(v3(0,.75*b.sc,.1))},{delay:.2});
   wait(.8,()=>{const s=h.position.clone().add(v3(0,.75*b.sc,.1)),tp=P(o.x,o.y,.1);const a0=b.armT.clone();tween(.2,e=>b.armT.copy(a0).lerp(gp.clone().add(v3(-.6*b.sc,1.4*b.sc,.4)),e));
     tween(.55,(e,k)=>{obj.position.lerpVectors(s,tp,e);obj.position.y+=Math.sin(k*Math.PI)*2.0;obj.position.z+=Math.sin(k*Math.PI)*1.6;obj.rotation.set(k*6,k*4,0)},{ease:E.lin,done:()=>{
-      rm(obj);for(let i=0;i<12;i++){const d=new THREE.Mesh(geo.puff||(geo.puff=new THREE.SphereGeometry(.14,10,8)),new THREE.MeshBasicMaterial({color:o.freeze?'#d8f6ff':'#e9e2ff',transparent:true}));d.position.copy(tp);addPart(d,ov.scene,{v:v3(rnd(4),rnd(4),1),drag:2,life:.7,fade:true,grow:1.4})}
+      rm(obj);for(let i=0;i<12;i++){const d=new THREE.Mesh(geo.puff||(geo.puff=new THREE.SphereGeometry(.14,10,8)),new THREE.MeshBasicMaterial({color:o.freeze||o.snow?'#d8f6ff':'#e9e2ff',transparent:true}));d.position.copy(tp);addPart(d,ov.scene,{v:v3(rnd(4),rnd(4),1),drag:2,life:.7,fade:true,grow:1.4})}
       emit('bossAttackLanded');const a1=b.armT.clone();tween(.45,e=>b.armT.copy(a1).lerp(gp,e),{done:()=>{b.armT=null;b.state='idle';b.grin=0}})}})})}
 /** The final hit: he lets go and falls backwards behind the board with smoke. */
 function bossDefeat(){const b=boss;if(!b)return;setHp(0);b.state='dead';b.stT=T;eyesX(true);b.grin=-1;tween(.35,e=>b.rel=e,{ease:E.outCubic});
@@ -761,14 +761,18 @@ SCENES.quiz=function(w){const scene=w.scene,cam=w.cam;document.body.style.backgr
 
 /* ---------- map: floating world islands, Tiko on the current one ---------- */
 SCENES.map=function(w,o){const scene=w.scene,cam=w.cam;document.body.style.background='linear-gradient(#7fd3ff,#bfeaff 55%,#e8f8ff)';cam.fov=42;cam.updateProjectionMatrix();addLights(scene,{hemi:.9,sun:.8,pos:[-6,12,10],shadow:30,target:[10,0,0]});
-  const names=o.names||['1 Candy Land','2 Under the Sea','3 Fruit Jungle','4 Cloud Kingdom','5 Sunny Galaxy'];const tops=['#ffb3d9','#7fe3ff','#9be27a','#ffffff','#c9a8ff'];const isl=[];const open=o.open==null?1:o.open;
+  const names=o.names||['1 Candy Land','2 Under the Sea','3 Fruit Jungle','4 Cloud Kingdom','5 Sunny Galaxy','6 Frozen Peaks','7 Frozen Peaks'];const tops=['#ffb3d9','#7fe3ff','#9be27a','#ffffff','#c9a8ff','#f4faff','#e6f4ff'];const NI=Math.max(5,Math.min(7,names.length)),LAST=NI-1;const isl=[];const open=o.open==null?1:o.open;
   function deco(i,g){if(i===0){for(const[x,z,c]of[[-1.3,-.9,'#e8457a'],[1.4,-.6,'#2a8fe0']]){const st=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1.4,6),std('#fff'));st.position.set(x,.95,z);g.add(st);const d=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.14,24),std(c,.3));d.rotation.x=Math.PI/2;d.position.set(x,1.7,z);g.add(d)}}
     if(i===1){const wv=new THREE.Mesh(new THREE.TorusGeometry(2.7,.25,10,48),std('#3fa9ff',.2));wv.rotation.x=Math.PI/2;wv.position.y=.1;g.add(wv);for(const[x,z]of[[-1.2,-1],[1,-1.2]]){const c=new THREE.Mesh(new THREE.ConeGeometry(.2,1,8),std('#ff7e8a',.5));c.position.set(x,.75,z);g.add(c)}}
     if(i===2){const tr=new THREE.Group();for(let k=0;k<5;k++){const s=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,.42,8),std('#9a6a3a',.7));s.position.set(k*.05,.45+k*.4,0);s.rotation.z=-.08;tr.add(s)}
       for(let k=0;k<6;k++){const l=new THREE.Mesh(new THREE.SphereGeometry(.6,12,8),std('#2fa84f',.5));l.scale.set(1.3,.12,.45);l.position.set(Math.cos(k)*.6+.2,2.4,Math.sin(k)*.6);l.rotation.y=-k;l.rotation.z=-.3;tr.add(l)}tr.position.set(-1,0,-.8);g.add(tr)}
     if(i===3){for(const[x,z]of[[-1,-.8],[1.1,-.5]]){const c=new THREE.Group();for(let k=0;k<4;k++){const m=new THREE.Mesh(new THREE.SphereGeometry(.45,12,10),std('#ffffff',.9));m.position.set(k*.45-.7,.6+Math.random()*.2,0);c.add(m)}c.position.set(x,0,z);g.add(c)}}
-    if(i===4){const pl=new THREE.Mesh(new THREE.SphereGeometry(.6,24,18),std('#ffb020',.4));pl.position.set(-.8,2,-.8);g.add(pl);const rg=new THREE.Mesh(new THREE.TorusGeometry(.95,.06,8,40),std('#ff6fa8',.4));rg.position.copy(pl.position);rg.rotation.x=1.2;g.add(rg)}}
-  for(let i=0;i<5;i++){const g=new THREE.Group();g.position.set(i*7.5,i%2?.6:0,0);const lockd=i>=open;const t=new THREE.Mesh(new THREE.CylinderGeometry(2.8,2.6,.5,40),std(lockd?'#b8bcc8':tops[i],.7));t.receiveShadow=true;t.castShadow=true;g.add(t);
+    if(i===4){const pl=new THREE.Mesh(new THREE.SphereGeometry(.6,24,18),std('#ffb020',.4));pl.position.set(-.8,2,-.8);g.add(pl);const rg=new THREE.Mesh(new THREE.TorusGeometry(.95,.06,8,40),std('#ff6fa8',.4));rg.position.copy(pl.position);rg.rotation.x=1.2;g.add(rg)}
+    if(i>=5){// Frozen Peaks: snowy mountain peaks and pine trees
+      for(const[x,z,h]of[[-1.2,-1.1,2.2],[.2,-1.5,2.8],[1.4,-1,1.9]]){const m=new THREE.Mesh(new THREE.ConeGeometry(h*.45,h,7),std('#8fa6c4',.8));m.position.set(x,h/2+.2,z);g.add(m);const cap=new THREE.Mesh(new THREE.ConeGeometry(h*.2,h*.45,7),std('#ffffff',.6));cap.position.set(x,h*.78+.2,z);g.add(cap)}
+      for(const[x,z]of[[-2,-.2],[2,.2]]){const p=new THREE.Mesh(new THREE.ConeGeometry(.35,1,8),std('#2e7d4f',.7));p.position.set(x,.75,z);g.add(p)}
+      if(i===6){const cr=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.18,10),std('#ffc93c',.3,.5));cr.position.set(.2,3.1,-1.5);g.add(cr)}}}
+  for(let i=0;i<NI;i++){const g=new THREE.Group();g.position.set(i*7.5,i%2?.6:0,0);const lockd=i>=open;const t=new THREE.Mesh(new THREE.CylinderGeometry(2.8,2.6,.5,40),std(lockd?'#b8bcc8':tops[i],.7));t.receiveShadow=true;t.castShadow=true;g.add(t);
     const rk=new THREE.Mesh(new THREE.ConeGeometry(2.6,2.8,40),std('#8a6a4a',.9));rk.rotation.x=Math.PI;rk.position.y=-1.65;g.add(rk);const n0=g.children.length;deco(i,g);const dec=g.children.slice(n0);const nm=textMesh((lockd?'🔒 ':'')+names[i],{h:.6});nm.position.set(0,3.2,0);g.add(nm);g.userData.hide=dec.concat([nm]);scene.add(rich(g));g.userData.ph=i;isl.push(g)}
   /* Each island's levels: 10 stepping stones on a winding path, 2 quiz chests, the boss castle; Tiko on the next level. */
   // Update 1: about 1.5x more space between stones, on a gentle S path; the quiz chests sit beside the path
@@ -790,12 +794,12 @@ SCENES.map=function(w,o){const scene=w.scene,cam=w.cam;document.body.style.backg
     for(let k=0;k<9;k++){const[a1,b1]=PATH[k],[a2,b2]=PATH[k+1];for(const f of[.33,.66]){const dot=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.04,8),std('#ffffff',.6));dot.position.set(a1+(a2-a1)*f,.03,b1+(b2-b1)*f);g.add(dot)}}
     const chests=QPOS.map(([x,z],q)=>{const c=fitTool('CHEST',.45);c.position.set(x,.3,z);c.rotation.y=-.3;g.add(c);c.userData.q=qs[q]|0;if(!(qs[q]|0))c.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.multiplyScalar(.55)}});return c});
     lv[i].stones=stones;lv[i].chests=chests;lv[i].next=st.indexOf(2);return lv[i]}
-  let cw=clamp(o.world||0,0,4);const home=cw;buildLevels(home,o.home||{levels:Array.from({length:10},(_,k)=>k<(o.level|0)?1:k===(o.level|0)?2:0)});
+  let cw=clamp(o.world||0,0,LAST);const home=cw;buildLevels(home,o.home||{levels:Array.from({length:10},(_,k)=>k<(o.level|0)?1:k===(o.level|0)?2:0)});
   const tiko=makeTiko();tiko.scale.setScalar(.42);scene.add(tiko);let camX=cw*7.5,hop=0,zoom=-1,zk=0,sentAt=-1;
   function tikoSpot(){const L=lv[zoom>=0?zoom:home];if(!L||!L.stones)return null;const k=L.next>=0?L.next:Math.min(9,L.stones.length-1);return L.stones[k]}
   function proj(o){const v=wpos(o).project(cam);return[(v.x+1)/2*W,(1-v.y)/2*H]}
-  return{act(name,d){if(name==='hop')hop=T;if(name==='world')cw=clamp(d.w|0,0,4);
-      if(name==='zoom'){zoom=clamp(d.w|0,0,4);cw=zoom;buildLevels(zoom,d);sentAt=T+1.3;sfx.whoosh()}
+  return{act(name,d){if(name==='hop')hop=T;if(name==='world')cw=clamp(d.w|0,0,LAST);
+      if(name==='zoom'){zoom=clamp(d.w|0,0,LAST);cw=zoom;buildLevels(zoom,d);sentAt=T+1.3;sfx.whoosh()}
       if(name==='unzoom'){zoom=-1;sentAt=-1;sfx.whoosh()}},
     update(dt,t){isl.forEach((g,i)=>{g.position.y=(g.userData.ph%2?.6:0)+(i===zoom?0:Math.sin(t*.8+g.userData.ph)*.12);(g.userData.hide||[]).forEach(o=>o.visible=!(i===zoom&&zk>.3))});
       const sp=tikoSpot();if(sp){tiko.visible=true;const p=wpos(sp);tiko.position.copy(p).add(v3(0,(sp.isMesh?.09:1.2)+Math.abs(Math.sin(t*2.4))*.12,0))}else tiko.visible=false;
