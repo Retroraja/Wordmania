@@ -180,8 +180,8 @@ val RECIPES: List<Recipe> = listOf(
     Recipe(66, 8, 5, { p -> listOf(R(p), FZ(p)) }, buddies = 2, frozen = 3, giftRate = 0.04, bonus = true, casual = HARD),
     Recipe(67, 8, 5, { p -> listOf(B(p), SN(p), G(p)) }, balloons = 3, snow = 3, gold = 3, giftRate = 0.04, bonus = true, casual = HARD),
     Recipe(68, 8, 5, { p -> listOf(M(p), FZ(p)) }, mysteries = 3, frozen = 3, giftRate = 0.04, bonus = true, casual = HARD),
-    Recipe(69, 8, 5, { p -> listOf(Objective.Theme("Colours", 1), SN(p), FZ(p)) }, snow = 3, frozen = 2, giftRate = 0.04, bonus = true, casual = HARD),
-    Recipe(70, 8, 6, { p -> listOf(FZ(p), SN(p), IC(p), R(p)) }, frozen = 4, snow = 3, strongCrates = 2, buddies = 2, feature = Feature.BOSS, boss = true, giftRate = 0.04, bonus = true, casual = BOSS),
+    Recipe(69, 8, 5, { p -> listOf(SN(p), FZ(p), Objective.Words(6)) }, snow = 3, frozen = 2, giftRate = 0.04, bonus = true, casual = HARD),
+    Recipe(70, 8, 6, { p -> listOf(FZ(p), SN(p), IC(p)) }, frozen = 3, snow = 3, strongCrates = 2, feature = Feature.BOSS, boss = true, giftRate = 0.04, bonus = true, casual = BOSS),
 )
 
 val BONUS_WORDS = listOf(
